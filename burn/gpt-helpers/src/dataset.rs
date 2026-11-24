@@ -76,9 +76,9 @@ impl Dataset<NativeGptItem> for NativeGptDataset {
 }
 
 #[derive(Clone, Debug)]
-pub struct NativeGptBatch<B: Backend> {
-    pub input_ids: Tensor<B, 2, Int>,
-    pub target_ids: Tensor<B, 2, Int>,
+pub struct NativeGptBatch {
+    pub input_ids: Tensor<2, Int>,
+    pub target_ids: Tensor<2, Int>,
 }
 
 #[derive(Config, Default, Debug)]
@@ -87,20 +87,20 @@ pub struct NativeGptDataBatcher {
     max_length: usize,
 }
 
-impl<B: Backend> Batcher<B, NativeGptItem, NativeGptBatch<B>> for NativeGptDataBatcher {
-    fn batch(&self, items: Vec<NativeGptItem>, device: &B::Device) -> NativeGptBatch<B> {
-        let input_ids: Vec<Tensor<B, 2, Int>> = items
+impl Batcher< NativeGptItem, NativeGptBatch> for NativeGptDataBatcher {
+    fn batch(&self, items: Vec<NativeGptItem>, device: &Device) -> NativeGptBatch {
+        let input_ids: Vec<Tensor<2, Int>> = items
             .iter()
             .map(|item| &item.input_ids)
-            .map(|inputs| TensorData::from(&inputs[..]).convert::<B::IntElem>())
-            .map(|data| Tensor::<B, 1, Int>::from_data(data, device))
+            .map(|inputs| TensorData::from(&inputs[..]).convert::<Int>())
+            .map(|data| Tensor::<1, Int>::from_data(data, device))
             .map(|tensor| tensor.unsqueeze())
             .collect();
-        let target_ids: Vec<Tensor<B, 2, Int>> = items
+        let target_ids: Vec<Tensor<2, Int>> = items
             .iter()
             .map(|item| &item.target_ids)
-            .map(|targets| TensorData::from(&targets[..]).convert::<B::IntElem>())
-            .map(|data| Tensor::<B, 1, Int>::from_data(data, device))
+            .map(|targets| TensorData::from(&targets[..]).convert::<Int>())
+            .map(|data| Tensor::<1, Int>::from_data(data, device))
             .map(|tensor| tensor.unsqueeze())
             .collect();
 

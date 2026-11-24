@@ -23,7 +23,7 @@ impl MlpConfig {
         }
     }
 
-    pub fn init<B: Backend>(&self, device: &B::Device) -> Mlp<B> {
+    pub fn init(&self, device: &Device) -> Mlp {
         Mlp::new(self, device)
     }
 
@@ -32,15 +32,15 @@ impl MlpConfig {
     }
 }
 #[derive(Module, Debug)]
-pub struct Mlp<B: Backend> {
-    c_fc: Linear<B>,
+pub struct Mlp {
+    c_fc: Linear,
     act: Gelu,
-    c_proj: Linear<B>,
+    c_proj: Linear,
     dropout: Dropout,
 }
 
-impl<B: Backend> Mlp<B> {
-    pub fn new(config: &MlpConfig, device: &B::Device) -> Self {
+impl Mlp {
+    pub fn new(config: &MlpConfig, device: &Device) -> Self {
         let dropout = DropoutConfig::new(config.drop_rate).init();
         let act = Gelu::new();
         let c_fc = LinearConfig::new(config.n_embed, config.mlp_dim())
@@ -57,7 +57,7 @@ impl<B: Backend> Mlp<B> {
         }
     }
 
-    pub fn forward(&self, input: Tensor<B, 3>) -> Tensor<B, 3> {
+    pub fn forward(&self, input: Tensor<3>) -> Tensor<3> {
         let x = self.c_fc.forward(input);
         let x = self.act.forward(x);
         let x = self.c_proj.forward(x);
