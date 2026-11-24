@@ -1,8 +1,8 @@
 [package]
 name = "basic_llm"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 
 [dependencies]
-burn = { version = "0.21.0", features = ["std","flex", "train"] }
+burn = { workspace = true }
 llm-helpers = {path = "../llm-helpers"}
