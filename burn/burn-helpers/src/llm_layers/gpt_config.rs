@@ -30,7 +30,7 @@ pub struct GptConfig {
 }
 
 impl GptConfig {
-    pub fn init<B: Backend>(&self, device: &B::Device) -> GptModel<B> {
+    pub fn init(&self, device: &Device) -> GptModel {
         GptModel::new(self, device)
     }
 }
