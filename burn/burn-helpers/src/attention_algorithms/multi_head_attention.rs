@@ -26,7 +26,7 @@ impl MultiHeadAttention {
         dropout: f64,
         num_heads: usize,
         qkv_bias: bool,
-        device: B::Device,
+        device: Device,
     ) -> Self {
         assert!(d_out % num_heads == 0, "d_out must be divisible by num_heads");
         let head_dim = d_out / num_heads;
