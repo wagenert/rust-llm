@@ -1,11 +1,11 @@
 use std::ops::Index;
 use std::sync::Arc;
 
+use burn::prelude::*;
 use burn::Tensor;
 use burn::data::dataloader::batcher::Batcher;
 use burn::data::dataloader::{DataLoader, DataLoaderBuilder};
 use burn::data::dataset::Dataset;
-use burn::tensor::backend::Backend;
 use burn::tensor::{Int, TensorData};
 
 #[derive(Clone, Debug)]
@@ -72,9 +72,9 @@ impl Dataset<GptItem> for GptDataset {
 }
 
 #[derive(Clone, Debug)]
-pub struct GptBatch<B: Backend> {
-    pub input_ids: Tensor<B, 2, Int>,
-    pub target_ids: Tensor<B, 2, Int>,
+pub struct GptBatch {
+    pub input_ids: Tensor<2, Int>,
+    pub target_ids: Tensor<2, Int>,
 }
 
 #[derive(Clone, Debug)]
@@ -88,20 +88,20 @@ impl GptBatcher {
     }
 }
 
-impl<B: Backend> Batcher<B, GptItem, GptBatch<B>> for GptBatcher {
-    fn batch(&self, items: Vec<GptItem>, device: &B::Device) -> GptBatch<B> {
-        let input_ids: Vec<Tensor<B, 2, Int>> = items
+impl Batcher<GptItem, GptBatch> for GptBatcher {
+    fn batch(&self, items: Vec<GptItem>, device: &Device) -> GptBatch {
+        let input_ids: Vec<Tensor<2, Int>> = items
             .iter()
             .map(|item| &item.input_ids)
-            .map(|inputs| TensorData::from(&inputs[..]).convert::<B::IntElem>())
-            .map(|data| Tensor::<B, 1, Int>::from_data(data, device))
+            .map(|inputs| TensorData::from(&inputs[..]).convert::<i32>())
+            .map(|data| Tensor::<1, Int>::from_data(data, device))
             .map(|tensor| tensor.reshape([1, self.max_length]))
             .collect();
-        let target_ids: Vec<Tensor<B, 2, Int>> = items
+        let target_ids: Vec<Tensor<2, Int>> = items
             .iter()
             .map(|item| &item.target_ids)
-            .map(|targets| TensorData::from(&targets[..]).convert::<B::IntElem>())
-            .map(|data| Tensor::<B, 1, Int>::from_data(data, device))
+            .map(|targets| TensorData::from(&targets[..]).convert::<i32>())
+            .map(|data| Tensor::<1, Int>::from_data(data, device))
             .map(|tensor| tensor.reshape([1, self.max_length]))
             .collect();
 
@@ -111,7 +111,7 @@ impl<B: Backend> Batcher<B, GptItem, GptBatch<B>> for GptBatcher {
     }
 }
 
-pub fn create_dataloader<B: Backend>(
+pub fn create_dataloader(
     txt: &str,
     tokenizer: &tiktoken::CoreBpe,
     batch_size: usize,
@@ -119,13 +119,13 @@ pub fn create_dataloader<B: Backend>(
     stride: usize,
     shuffle: bool,
     num_workers: usize,
-    device: &B::Device,
-) -> Arc<dyn DataLoader<B, GptBatch<B>>> {
+    device: &Device,
+) -> Arc<dyn DataLoader<GptBatch>> {
     let dataset = Arc::new(GptDataset::create(txt, &tokenizer, max_length, stride));
     // let strategy = Box::new(FixBatchStrategy::<u32>::new(batch_size));
 
     let batcher = GptBatcher::new(max_length);
-    let dataloader: Arc<dyn DataLoader<B, GptBatch<B>>> = if shuffle {
+    let dataloader: Arc<dyn DataLoader<GptBatch>> = if shuffle {
         DataLoaderBuilder::new(batcher)
             .batch_size(batch_size)
             .num_workers(num_workers)
