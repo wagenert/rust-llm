@@ -6,4 +6,5 @@ edition = "2024"
 [dependencies]
 burn = { workspace = true }
 tiktoken = { workspace = true }
+thiserror = { workspace = true }
 

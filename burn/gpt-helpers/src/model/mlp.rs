@@ -2,7 +2,6 @@ use burn::prelude::*;
 use burn::{
     module::Module,
     nn::{Dropout, DropoutConfig, Gelu, Linear, LinearConfig},
-    tensor::backend::Backend,
 };
 
 use crate::model::transformer::TransformerBlockConfig;

@@ -37,8 +37,7 @@ impl<'a> TextTokenConverter<'a> {
 
     pub fn text_to_token_ids(&self, text: &str, device: &Device) -> Tensor<2, Int> {
         let encoded = self.tokenizer.encode_with_special_tokens(text);
-        let encoded_tensor = Tensor::<1, Int>::from_data(encoded.as_slice(), device).unsqueeze_dim::<2>(0);
-        encoded_tensor
+        Tensor::<1, Int>::from_data(encoded.as_slice(), device).unsqueeze_dim::<2>(0)
     }
 
     pub fn token_ids_to_text(&self, token_ids: Tensor<2, Int>) -> Result<String, TokenDecodingError> {
@@ -46,7 +45,7 @@ impl<'a> TextTokenConverter<'a> {
             .squeeze_dim::<1>(0)
             .to_data()
             .convert_dtype(DType::U32)
-            .to_vec::<u32>()?;
+            .try_to_vec::<u32>()?;
         let text_bytes = self.tokenizer.decode(text_data.as_slice());
         let decoded_text = String::from_utf8(text_bytes)?;
         Ok(decoded_text)

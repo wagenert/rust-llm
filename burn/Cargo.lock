@@ -1004,7 +1004,7 @@ name = "burn-helpers"
 version = "0.8.0"
 dependencies = [
  "burn",
- "systemstat",
+ "thiserror 2.0.21",
  "tiktoken",
 ]
 
@@ -1665,7 +1665,6 @@ name = "context-vectors"
 version = "0.1.0"
 dependencies = [
  "burn",
- "burn-helpers",
  "tiktoken",
 ]
 
@@ -3655,6 +3654,7 @@ name = "gpt-helpers"
 version = "0.2.0"
 dependencies = [
  "burn",
+ "thiserror 2.0.21",
  "tiktoken",
 ]
 
