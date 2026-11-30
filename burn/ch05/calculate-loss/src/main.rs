@@ -1,28 +1,23 @@
-use burn::backend::Autodiff;
-use burn::backend::wgpu::Wgpu;
 use burn::data::dataloader::DataLoader;
 use burn::nn::loss::CrossEntropyLossConfig;
 use burn::prelude::*;
-use burn::tensor::backend::BackendTypes;
 use burn_helpers::{GptBatch, GptConfig, GptModel, create_dataloader};
 use std::{fs, sync::Arc};
 
-type InnerBackend = Wgpu<f32, i32>;
-type OptimizeBackend = Autodiff<InnerBackend>;
 
 const FILEPATH: &str = "data/The_Verdict.txt";
 
-fn calc_loss_batch<B: Backend>(batch: GptBatch<B>, model: &GptModel<B>, device: &B::Device) -> Tensor<B, 1> {
+fn calc_loss_batch(batch: GptBatch, model: &GptModel, device: &Device) -> Tensor<1> {
     let logits = model.forward(batch.input_ids);
     let loss = CrossEntropyLossConfig::new().init(device);
 
     loss.forward(logits.flatten(0, 1), batch.target_ids.flatten(0, 1))
 }
 
-fn calc_loss_loader<B: Backend>(
-    data_loader: Arc<dyn DataLoader<B, GptBatch<B>>>,
-    model: &GptModel<B>,
-    device: &B::Device,
+fn calc_loss_loader(
+    data_loader: Arc<dyn DataLoader<GptBatch>>,
+    model: &GptModel,
+    device: &Device,
     num_batches: Option<u32>,
 ) -> f32 {
     let mut total_loss = 0.0;
@@ -51,8 +46,8 @@ fn main() {
     let total_tokens = tokenizer.encode(&text);
     println!("Total characters: {}", total_characters);
     println!("Total tokens: {}", total_tokens.len());
-    let device = <OptimizeBackend as BackendTypes>::Device::default();
-    OptimizeBackend::seed(&device, 123);
+    let device = Device::default();
+    device.seed(123);
 
     let config = GptConfig::new().with_context_length(256);
 
@@ -60,7 +55,7 @@ fn main() {
     let split_idx = (train_ratio * text.len() as f64) as usize;
     let train_data = &text[..split_idx];
     let val_data = &text[split_idx..];
-    let train_loader: Arc<dyn DataLoader<_, GptBatch<_>>> = create_dataloader::<OptimizeBackend>(
+    let train_loader: Arc<dyn DataLoader<GptBatch>> = create_dataloader(
         train_data,
         tokenizer,
         2,
@@ -70,7 +65,7 @@ fn main() {
         0,
         &device,
     );
-    let val_loader: Arc<dyn DataLoader<_, GptBatch<_>>> = create_dataloader::<OptimizeBackend>(
+    let val_loader: Arc<dyn DataLoader<GptBatch>> = create_dataloader(
         val_data,
         tokenizer,
         2,

@@ -8,6 +8,11 @@ use burn::data::dataloader::batcher::Batcher;
 use burn::data::dataloader::{DataLoader, DataLoaderBuilder};
 use burn::data::dataset::{Dataset, DatasetError};
 use burn::tensor::{Int, TensorData};
+<<<<<<< HEAD
+=======
+
+use thiserror::Error;
+>>>>>>> d51e66d66062f3e730ff735d96725ec80a0ed60f
 
 #[derive(Clone, Debug)]
 pub struct GptItem {
@@ -16,6 +21,12 @@ pub struct GptItem {
 }
 pub struct GptDataset {
     items: Vec<GptItem>,
+}
+
+#[derive(Error, Debug)]
+pub enum GptDatasetError {
+    #[error("index out of bounds")]
+    IndexOutOfBounds,
 }
 
 impl GptDataset {
@@ -67,7 +78,7 @@ impl Dataset<GptItem> for GptDataset {
         if index < self.len() {
             Ok(self.items[index].clone())
         } else {
-            Err(DatasetError::new(|| Error("accessing dataset past its size")))
+            Err(DatasetError::new(GptDatasetError::IndexOutOfBounds))
         }
     }
 }

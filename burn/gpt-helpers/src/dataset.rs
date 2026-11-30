@@ -1,9 +1,16 @@
 use std::ops::Index;
 
 use burn::{
-    data::{dataloader::batcher::Batcher, dataset::Dataset},
-    prelude::*,
+    data::{dataloader::batcher::Batcher, dataset::{Dataset, DatasetError}}, prelude::*,
 };
+
+use thiserror::Error;
+
+#[derive(Debug, Error)]
+enum NativeGptDatasetError {
+    #[error("index out of bounds")]
+    IndexOutOfBounds
+}
 
 #[derive(Clone, Debug)]
 pub struct NativeGptItem {
@@ -66,11 +73,11 @@ impl Dataset<NativeGptItem> for NativeGptDataset {
         self.items.len()
     }
 
-    fn get(&self, index: usize) -> Option<NativeGptItem> {
+    fn get(&self, index: usize) -> Result<NativeGptItem, DatasetError> {
         if index < self.len() {
-            Some(self.items[index].clone())
+            Ok(self.items[index].clone())
         } else {
-            None
+            Err(DatasetError::new(NativeGptDatasetError::IndexOutOfBounds))
         }
     }
 }
@@ -92,14 +99,14 @@ impl Batcher< NativeGptItem, NativeGptBatch> for NativeGptDataBatcher {
         let input_ids: Vec<Tensor<2, Int>> = items
             .iter()
             .map(|item| &item.input_ids)
-            .map(|inputs| TensorData::from(&inputs[..]).convert::<Int>())
+            .map(|inputs| TensorData::from(&inputs[..]).convert::<i32>())
             .map(|data| Tensor::<1, Int>::from_data(data, device))
             .map(|tensor| tensor.unsqueeze())
             .collect();
         let target_ids: Vec<Tensor<2, Int>> = items
             .iter()
             .map(|item| &item.target_ids)
-            .map(|targets| TensorData::from(&targets[..]).convert::<Int>())
+            .map(|targets| TensorData::from(&targets[..]).convert::<i32>())
             .map(|data| Tensor::<1, Int>::from_data(data, device))
             .map(|tensor| tensor.unsqueeze())
             .collect();

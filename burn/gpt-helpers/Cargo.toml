@@ -5,6 +5,6 @@ edition = "2024"
 
 [dependencies]
 burn = { workspace = true }
-burn-store = {version = "0.22.1"}
 tiktoken = { workspace = true }
+thiserror = { workspace = true }
 

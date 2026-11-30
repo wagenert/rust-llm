@@ -1,10 +1,11 @@
 use std::sync::Arc;
 
+use burn::prelude::*;
 use burn::{Tensor, backend::Wgpu, data::dataloader::DataLoader, nn::Embedding, tensor::Int};
 
 use burn_helpers::{GptBatch, create_dataloader};
 
-type MyBackend = Wgpu<f32, i32>;
+type MyBackend = Wgpu;
 
 const FILE_PATH: &str = "../data/The_Verdict.txt";
 fn main() {
@@ -56,15 +57,15 @@ fn main() {
     */
     let vocab_size = 50257;
     let output_dim = 256;
-    let token_embedding_layer: Embedding<_> =
-        burn::nn::EmbeddingConfig::new(vocab_size, output_dim).init::<Wgpu>(&device);
+    let token_embedding_layer: Embedding =
+        burn::nn::EmbeddingConfig::new(vocab_size, output_dim).init(&device.clone().into());
 
     let max_length = 4;
     let batch_size = 8;
     let stride = max_length;
     let shuffle = false;
     let num_workers = 1;
-    let dataloader: Arc<dyn DataLoader<MyBackend, GptBatch<MyBackend>>> = create_dataloader(
+    let dataloader: Arc<dyn DataLoader<GptBatch>> = create_dataloader(
         &txt,
         tokenizer,
         batch_size,
@@ -72,20 +73,20 @@ fn main() {
         stride,
         shuffle,
         num_workers,
-        &device,
+        &device.clone().into(),
     );
     let mut data_iter = dataloader.iter();
-    let first_batch = data_iter.next().expect("Failed to get first batch");
+    let first_batch = data_iter.next().expect("Failed to get first batch").expect("Could not retrieve data");
     println!("First batch input_ids: {}", first_batch.input_ids);
 
     let token_embeddings = token_embedding_layer.forward(first_batch.input_ids.clone());
     println!("Shape of embedded input_ids: {:?}", token_embeddings.shape());
 
     let context_length = max_length;
-    let pos_embedding_layer = burn::nn::EmbeddingConfig::new(context_length, output_dim).init::<Wgpu>(&device);
+    let pos_embedding_layer = burn::nn::EmbeddingConfig::new(context_length, output_dim).init(&device.clone().into());
     let range: Vec<u32> = (0..(context_length as u32)).collect();
     let pos_embeddings = pos_embedding_layer
-        .forward(Tensor::<MyBackend, 1, Int>::from_data(&range[..], &device).reshape([1, context_length]));
+        .forward(Tensor::<1, Int>::from_data(&range[..], &device.into()).reshape([1, context_length]));
     println!("Shape of positional embeddings: {:?}", pos_embeddings.shape());
     let input_embeddings = token_embeddings + pos_embeddings;
     println!("Shape of input embeddings: {:?}", input_embeddings.shape());
