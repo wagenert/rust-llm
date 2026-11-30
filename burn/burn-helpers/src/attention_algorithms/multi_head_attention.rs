@@ -3,7 +3,7 @@ use burn::nn::{Dropout, DropoutConfig, Linear, LinearConfig};
 use burn::prelude::Float;
 use burn::tensor::Bool;
 use burn::tensor::activation::softmax;
-use burn::tensor::{Tensor};
+use burn::tensor::Tensor;
 
 #[derive(Module, Debug)]
 pub struct MultiHeadAttention {

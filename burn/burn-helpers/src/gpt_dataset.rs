@@ -1,10 +1,15 @@
 use std::ops::Index;
 use std::sync::Arc;
 
+use burn::prelude::*;
 use burn::Tensor;
 use burn::data::dataloader::batcher::Batcher;
 use burn::data::dataloader::{DataLoader, DataLoaderBuilder};
+<<<<<<< HEAD
+use burn::data::dataset::Dataset;
+=======
 use burn::data::dataset::{Dataset, DatasetError};
+>>>>>>> f25d02f91b7a59fc2e7961e88e16598f0c6a9d68
 use burn::tensor::{Int, TensorData};
 use burn::prelude::*;
 
@@ -93,14 +98,14 @@ impl Batcher<GptItem, GptBatch> for GptBatcher {
         let input_ids: Vec<Tensor<2, Int>> = items
             .iter()
             .map(|item| &item.input_ids)
-            .map(|inputs| TensorData::from(&inputs[..]).convert::<Int>())
+            .map(|inputs| TensorData::from(&inputs[..]).convert::<i32>())
             .map(|data| Tensor::<1, Int>::from_data(data, device))
             .map(|tensor| tensor.reshape([1, self.max_length]))
             .collect();
         let target_ids: Vec<Tensor<2, Int>> = items
             .iter()
             .map(|item| &item.target_ids)
-            .map(|targets| TensorData::from(&targets[..]).convert::<Int>())
+            .map(|targets| TensorData::from(&targets[..]).convert::<i32>())
             .map(|data| Tensor::<1, Int>::from_data(data, device))
             .map(|tensor| tensor.reshape([1, self.max_length]))
             .collect();

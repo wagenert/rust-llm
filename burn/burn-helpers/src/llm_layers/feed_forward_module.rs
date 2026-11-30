@@ -1,3 +1,4 @@
+use burn::prelude::*;
 use burn::module::Module;
 use burn::{
     Tensor,

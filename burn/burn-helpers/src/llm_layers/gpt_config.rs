@@ -1,5 +1,6 @@
 use crate::GptModel;
-use burn::{config::Config, tensor::backend::Backend};
+use burn::prelude::*;
+use burn::config::Config;
 
 pub struct GptConfig124M {
     pub vocab_size: usize,
