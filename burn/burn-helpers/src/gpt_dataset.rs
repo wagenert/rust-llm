@@ -1,4 +1,5 @@
 use std::ops::Index;
+use std::fmt::Error;
 use std::sync::Arc;
 
 use burn::prelude::*;
@@ -66,7 +67,7 @@ impl Dataset<GptItem> for GptDataset {
         if index < self.len() {
             Ok(self.items[index].clone())
         } else {
-            Err(DatasetError::new(Error("accessing dataset past its size")))
+            Err(DatasetError::new(|| Error("accessing dataset past its size")))
         }
     }
 }

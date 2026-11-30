@@ -1004,7 +1004,6 @@ name = "burn-helpers"
 version = "0.8.0"
 dependencies = [
  "burn",
- "systemstat",
  "tiktoken",
 ]
 
