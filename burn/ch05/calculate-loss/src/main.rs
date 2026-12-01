@@ -24,12 +24,10 @@ fn calc_loss_loader(
     let mut batches_count = 0;
     for batch in data_loader.iter() {
         batches_count += 1;
-        let loss = calc_loss_batch(batch, model, device);
-        total_loss += loss.mean().into_scalar().to_f32();
-        if let Some(max_batches) = num_batches {
-            if batches_count >= max_batches {
+        let loss = calc_loss_batch(batch.expect("Not able to retrieve batch"), model, device);
+        total_loss += loss.mean().into_scalar::<f32>();
+        if let Some(max_batches) = num_batches &&  batches_count >= max_batches {
                 break;
-            }
         }
     }
 

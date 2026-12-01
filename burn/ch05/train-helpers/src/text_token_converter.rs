@@ -41,12 +41,12 @@ impl<'a> TextTokenConverter<'a> {
         encoded_tensor
     }
 
-    pub fn token_ids_to_text(&self, token_ids: Tensor<2, Int>) -> Result<String, TokenDecodingError> {
+    pub fn token_ids_to_text(&self, token_ids: Tensor<B, 2, Int>) -> Result<String, TokenDecodingError> {
         let text_data = token_ids
             .squeeze_dim::<1>(0)
             .to_data()
             .convert_dtype(DType::U32)
-            .to_vec::<u32>()?;
+            .try_to_vec::<u32>()?;
         let text_bytes = self.tokenizer.decode(text_data.as_slice());
         let decoded_text = String::from_utf8(text_bytes)?;
         Ok(decoded_text)

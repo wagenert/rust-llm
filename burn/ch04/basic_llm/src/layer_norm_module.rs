@@ -1,22 +1,23 @@
-use burn::{Tensor, tensor::backend::Backend};
+use burn::prelude::*;
+use burn::{Tensor, };
 use burn::module::Module;
 
 
 #[derive(Module, Debug)]
-pub struct LayerNormModule<B: Backend> {
+pub struct LayerNormModule {
     eps: f64,
-    scale: Tensor<B, 2>,
-    shift: Tensor<B, 2>,
+    scale: Tensor<2>,
+    shift: Tensor<2>,
 }
 
-impl<B: Backend> LayerNormModule<B> {
-    pub fn new(eps: f64, emb_dim: usize, device: B::Device) -> Self {
-        let scale = Tensor::<B, 2>::zeros([emb_dim], &device);
-        let shift = Tensor::<B, 2>::zeros([emb_dim], &device);
+impl LayerNormModule {
+    pub fn new(eps: f64, emb_dim: usize, device: Device) -> Self {
+        let scale = Tensor::<2>::zeros([emb_dim], &device);
+        let shift = Tensor::<2>::zeros([emb_dim], &device);
         Self { eps, scale, shift }
     }
 
-    pub fn forward(&self, input: Tensor<B, 2>) -> Tensor<B, 2> {
+    pub fn forward(&self, input: Tensor<2>) -> Tensor<2> {
         let mean = input.clone().mean_dim(1);
         let variance = input.clone().var(1);
         let normalized = (input - mean) / (variance + self.eps).sqrt();

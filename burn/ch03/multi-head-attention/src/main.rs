@@ -1,10 +1,8 @@
-use burn::{backend::flex::Flex, tensor::backend::Backend};
-use burn::tensor::backend::BackendTypes;
+use burn::prelude::*;
 use burn::Tensor;
 use burn::tensor::Float;
 use multi_head_attention::multi_head_attention::MultiHeadAttention;
 
-type MyBackend = Flex<f32, i32>;
 
 fn main() {
     let inputs = [
@@ -16,9 +14,9 @@ fn main() {
         [0.05, 0.80, 0.55], 
     ];
 
-    let device = <Flex::<f32, i32> as BackendTypes>::Device::default();
-    MyBackend::seed(&device, 123);
-    let input_tensor = Tensor::<MyBackend, 2, Float>::from_data(inputs, &device);
+    let device = Device::default();
+    device.seed(123);
+    let input_tensor = Tensor::<2, Float>::from_data(inputs, &device);
 
     let batch = Tensor::stack(vec![input_tensor.clone(), input_tensor.clone()], 0);
     println!("Batch: {}", batch);
@@ -33,7 +31,7 @@ fn main() {
     let context_vecs = mha.forward(input_tensor);
     println!("Context Vectors: {}", context_vecs);
     */
-    let mha = MultiHeadAttention::<MyBackend>::new(d_in, d_out, context_length, 0.0, 2, false, device);
+    let mha = MultiHeadAttention::new(d_in, d_out, context_length, 0.0, 2, false, device);
     let context_vec = mha.forward(batch);
     println!("Context Vector: {}", context_vec);
 }

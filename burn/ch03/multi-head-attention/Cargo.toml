@@ -5,5 +5,4 @@ edition = "2024"
 
 [dependencies]
 burn = { workspace = true }
-burn-helpers = { path = "../../burn-helpers" }
 attention-helpers ={ path = "../attention-helpers"}

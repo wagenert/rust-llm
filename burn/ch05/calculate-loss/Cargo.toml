@@ -7,4 +7,3 @@ edition = "2024"
 burn = { workspace = true }
 tiktoken = { workspace = true }
 burn-helpers = { path = "../../burn-helpers" }
-train-helpers = { path = "../train-helpers" }

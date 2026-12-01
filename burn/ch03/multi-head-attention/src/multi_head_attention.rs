@@ -1,17 +1,17 @@
 use attention_helpers::casual_attention::CasualAttention;
 use burn::nn::{Dropout, DropoutConfig, Linear, LinearConfig};
-use burn::prelude::Float;
+use burn::prelude::*;
 use burn::tensor::Bool;
 use burn::tensor::activation::softmax;
-use burn::tensor::{Tensor, backend::Backend};
+use burn::tensor::{Tensor, };
 
-pub struct MultiHeadAttentionWrapper<B: Backend> {
+pub struct MultiHeadAttentionWrapper {
     num_heads: usize,
     _context_len: usize,
-    casual_attention: Vec<CasualAttention<B>>,
+    casual_attention: Vec<CasualAttention>,
 }
 
-impl<B: Backend> MultiHeadAttentionWrapper<B> {
+impl MultiHeadAttentionWrapper {
     pub fn new(
         d_in: usize,
         d_out: usize,
@@ -19,10 +19,10 @@ impl<B: Backend> MultiHeadAttentionWrapper<B> {
         dropout: f64,
         num_heads: usize,
         qkv_bias: bool,
-        device: B::Device,
+        device: Device,
     ) -> Self {
         let casual_attention = (0..num_heads)
-            .map(|_| CasualAttention::<B>::new(d_in, d_out, dropout, qkv_bias, &device))
+            .map(|_| CasualAttention::new(d_in, d_out, dropout, qkv_bias, &device))
             .collect();
         Self {
             num_heads,
@@ -31,7 +31,7 @@ impl<B: Backend> MultiHeadAttentionWrapper<B> {
         }
     }
 
-    pub fn forward(&self, input: Tensor<B, 2, Float>) -> Tensor<B, 2, Float> {
+    pub fn forward(&self, input: Tensor<2, Float>) -> Tensor<2, Float> {
         let mut outputs = Vec::with_capacity(self.num_heads);
         for head in &self.casual_attention {
             let output = head.forward(input.clone());
@@ -41,19 +41,19 @@ impl<B: Backend> MultiHeadAttentionWrapper<B> {
     }
 }
 
-pub struct MultiHeadAttention<B: Backend> {
+pub struct MultiHeadAttention {
     d_out: usize,
     num_heads: usize,
     head_dim: usize,
-    w_query: Linear<B>,
-    w_key: Linear<B>,
-    w_value: Linear<B>,
-    out_proj: Linear<B>,
+    w_query: Linear,
+    w_key: Linear,
+    w_value: Linear,
+    out_proj: Linear,
     dropout: Dropout,
-    mask: Tensor<B, 2, Bool>,
+    mask: Tensor<2, Bool>,
 }
 
-impl<B: Backend> MultiHeadAttention<B> {
+impl MultiHeadAttention {
     pub fn new(
         d_in: usize,
         d_out: usize,
@@ -61,7 +61,7 @@ impl<B: Backend> MultiHeadAttention<B> {
         dropout: f64,
         num_heads: usize,
         qkv_bias: bool,
-        device: B::Device,
+        device: Device,
     ) -> Self {
         assert!(d_out % num_heads == 0, "d_out must be divisible by num_heads");
         let head_dim = d_out / num_heads;
@@ -84,7 +84,7 @@ impl<B: Backend> MultiHeadAttention<B> {
         }
     }
 
-    pub fn forward(&self, input: Tensor<B, 3, Float>) -> Tensor<B, 3, Float> {
+    pub fn forward(&self, input: Tensor<3, Float>) -> Tensor<3, Float> {
         let shape = input.shape();
         let batch_size = shape[0];
         let num_tokens = shape[1];

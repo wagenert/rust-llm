@@ -1,11 +1,9 @@
 use std::sync::Arc;
 
-use burn::prelude::*;
-use burn::{Tensor, backend::Wgpu, data::dataloader::DataLoader, nn::Embedding, tensor::Int};
+use burn::{Tensor, data::dataloader::DataLoader, nn::Embedding, tensor::Int};
 
 use burn_helpers::{GptBatch, create_dataloader};
 
-type MyBackend = Wgpu;
 
 const FILE_PATH: &str = "../data/The_Verdict.txt";
 fn main() {

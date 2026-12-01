@@ -1389,7 +1389,6 @@ dependencies = [
  "burn",
  "burn-helpers",
  "tiktoken",
- "train-helpers",
 ]
 
 [[package]]
@@ -1665,7 +1664,6 @@ name = "context-vectors"
 version = "0.1.0"
 dependencies = [
  "burn",
- "tiktoken",
 ]
 
 [[package]]
@@ -4820,7 +4818,6 @@ version = "0.1.0"
 dependencies = [
  "attention-helpers",
  "burn",
- "burn-helpers",
 ]
 
 [[package]]
