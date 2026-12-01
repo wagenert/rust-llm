@@ -1,5 +1,4 @@
 use std::ops::Index;
-use std::fmt::Error;
 use std::sync::Arc;
 
 use burn::prelude::*;
@@ -8,11 +7,8 @@ use burn::data::dataloader::batcher::Batcher;
 use burn::data::dataloader::{DataLoader, DataLoaderBuilder};
 use burn::data::dataset::{Dataset, DatasetError};
 use burn::tensor::{Int, TensorData};
-<<<<<<< HEAD
-=======
 
 use thiserror::Error;
->>>>>>> d51e66d66062f3e730ff735d96725ec80a0ed60f
 
 #[derive(Clone, Debug)]
 pub struct GptItem {

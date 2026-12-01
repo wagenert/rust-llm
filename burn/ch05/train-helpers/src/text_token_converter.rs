@@ -41,7 +41,7 @@ impl<'a> TextTokenConverter<'a> {
         encoded_tensor
     }
 
-    pub fn token_ids_to_text(&self, token_ids: Tensor<B, 2, Int>) -> Result<String, TokenDecodingError> {
+    pub fn token_ids_to_text(&self, token_ids: Tensor<2, Int>) -> Result<String, TokenDecodingError> {
         let text_data = token_ids
             .squeeze_dim::<1>(0)
             .to_data()
