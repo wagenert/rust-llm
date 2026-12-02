@@ -3,12 +3,6 @@
 version = 4
 
 [[package]]
-name = "accelerate-src"
-version = "0.3.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "415ed64958754dbe991900f3940677e6a7eefb4d7367afd70d642677b0c7d19d"
-
-[[package]]
 name = "addr2line"
 version = "0.27.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -650,15 +644,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "blas-src"
-version = "0.14.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5bd439b48f5425c9f4597141b52476358e05e08471bc30f4d1c2a1f4084d7c9f"
-dependencies = [
- "accelerate-src",
-]
-
-[[package]]
 name = "block-buffer"
 version = "0.10.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1001,7 +986,7 @@ dependencies = [
 
 [[package]]
 name = "burn-helpers"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "burn",
  "thiserror 2.0.21",
@@ -1040,7 +1025,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a12042681e155704d3542ab56326351d318bc0236e61c0890b7d4954c001fd20"
 dependencies = [
  "atomic_float",
- "blas-src",
  "burn-backend",
  "burn-ir",
  "burn-std",
@@ -1406,15 +1390,6 @@ name = "casual-attention"
 version = "0.1.0"
 dependencies = [
  "burn",
-]
-
-[[package]]
-name = "cblas-sys"
-version = "0.1.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b6feecd82cce51b0204cf063f0041d69f24ce83f680d87514b004248e7b0fa65"
-dependencies = [
- "libc",
 ]
 
 [[package]]
@@ -2364,6 +2339,8 @@ dependencies = [
  "hashbrown 0.17.2",
  "itertools 0.15.0",
  "log",
+ "objc2",
+ "objc2-foundation",
  "objc2-metal",
  "pliron",
  "sanitize-filename",
@@ -4923,8 +4900,6 @@ version = "0.17.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "520080814a7a6b4a6e9070823bb24b4531daac8c4627e08ba5de8c5ef2f2752d"
 dependencies = [
- "cblas-sys",
- "libc",
  "matrixmultiply",
  "num-complex",
  "num-integer",
@@ -5353,7 +5328,7 @@ checksum = "7e036b411754132fd6b74e94b74e9a13c5cf606fa93d1885c35860d3060820b1"
 
 [[package]]
 name = "optimize-llm"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "burn",
  "burn-helpers",
@@ -8611,7 +8586,7 @@ dependencies = [
 
 [[package]]
 name = "train-helpers"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "burn",
  "burn-helpers",

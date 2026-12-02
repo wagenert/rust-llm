@@ -1,9 +1,12 @@
 [package]
 name = "burn-helpers"
-version = "0.8.0"
+version = "0.9.0"
 edition = "2024"
 
-[dependencies]#
-burn = { workspace = true }
+[dependencies]
 tiktoken = { workspace = true }
 thiserror = { workspace = true }
+[target.aarch64-apple-darwin.dependencies]
+burn = { workspace = true, features = ["wgpu", "metal"]}
+[target.x86_64-unknown-linux-gnu.dependencies]
+burn = { workspace = true, features = ["flex", "rayon"]}

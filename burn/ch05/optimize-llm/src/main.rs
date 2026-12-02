@@ -132,7 +132,12 @@ fn generate_and_print_sample(
 fn main() {
     let text = fs::read_to_string(FILEPATH).expect("Can not read file content");
     let tokenizer = tiktoken::get_encoding("gpt2").expect("Can not initialize tokenizer");
-    let device = Device::flex().autodiff();
+    let device = 
+        if cfg!(target_vendor = "apple") {
+            Device::wgpu(DeviceKind::DefaultDevice).autodiff()
+        } else {
+            Device::flex().autodiff()
+        };
 
     device.seed(123);
 
