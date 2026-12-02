@@ -1,7 +1,7 @@
 use burn::data::dataloader::DataLoader;
 use burn::nn::loss::CrossEntropyLossConfig;
 use burn::prelude::*;
-use burn_helpers::{GptBatch, GptConfig, GptModel, create_dataloader};
+use burn_helpers::{GptBatch, GptConfig, GptModel, GptDataset, create_dataloader};
 use std::{fs, sync::Arc};
 
 
@@ -53,21 +53,19 @@ fn main() {
     let split_idx = (train_ratio * text.len() as f64) as usize;
     let train_data = &text[..split_idx];
     let val_data = &text[split_idx..];
+    let dataset = Arc::new(GptDataset::create(train_data, tokenizer, config.context_length, 2));
     let train_loader: Arc<dyn DataLoader<GptBatch>> = create_dataloader(
-        train_data,
-        tokenizer,
+        dataset,
         2,
-        config.context_length,
         config.context_length,
         true,
         0,
         &device,
     );
+    let dataset = Arc::new(GptDataset::create(val_data, tokenizer, config.context_length, 2));
     let val_loader: Arc<dyn DataLoader<GptBatch>> = create_dataloader(
-        val_data,
-        tokenizer,
+        dataset,
         2,
-        config.context_length,
         config.context_length,
         true,
         0,

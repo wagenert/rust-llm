@@ -26,7 +26,7 @@ pub enum GptDatasetError {
 }
 
 impl GptDataset {
-    fn create(txt: &str, tokenizer: &tiktoken::CoreBpe, max_length: usize, stride: usize) -> Self {
+    pub fn create(txt: &str, tokenizer: &tiktoken::CoreBpe, max_length: usize, stride: usize) -> Self {
         let token_ids = tokenizer.encode(txt);
         let mut input_ids = Vec::new();
         let mut target_ids = Vec::new();
@@ -40,7 +40,7 @@ impl GptDataset {
 
         let items = input_ids
             .into_iter()
-            .zip(target_ids.into_iter())
+            .zip(target_ids)
             .map(|(input, target)| GptItem {
                 input_ids: input,
                 target_ids: target,
@@ -120,16 +120,14 @@ impl Batcher<GptItem, GptBatch> for GptBatcher {
 }
 
 pub fn create_dataloader(
-    txt: &str,
-    tokenizer: &tiktoken::CoreBpe,
+    dataset: Arc<GptDataset>,
     batch_size: usize,
     max_length: usize,
-    stride: usize,
     shuffle: bool,
     num_workers: usize,
     device: &Device,
 ) -> Arc<dyn DataLoader<GptBatch>> {
-    let dataset = Arc::new(GptDataset::create(txt, &tokenizer, max_length, stride));
+    // let dataset = Arc::new(GptDataset::create(txt, tokenizer, max_length, stride));
     // let strategy = Box::new(FixBatchStrategy::<u32>::new(batch_size));
 
     let batcher = GptBatcher::new(max_length);

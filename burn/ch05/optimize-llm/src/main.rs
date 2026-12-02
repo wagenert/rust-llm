@@ -2,7 +2,7 @@ use burn::nn::loss::CrossEntropyLossConfig;
 use burn::optim::{AdamWConfig, GradientsParams, ModuleOptimizer};
 use burn::prelude::*;
 use burn::{data::dataloader::DataLoader};
-use burn_helpers::{GptBatch, GptConfig, GptModel, create_dataloader};
+use burn_helpers::{GptBatch, GptConfig, GptDataset, GptModel, create_dataloader};
 use std::{fs, sync::Arc};
 use train_helpers::TextTokenConverter;
 use train_helpers::generate_text_simple;
@@ -49,10 +49,8 @@ fn train_model_simple(
     optimizer: ModuleOptimizer,
     device: &Device,
     num_epochs: usize,
-    // eval_freq: usize,
     eval_iter: usize,
     start_context: &str,
-    // tokenizer: &CoreBpe,
 ) -> (Vec<f32>, Vec<f32>, Vec<usize>) {
     let mut model = GptModel::clone(model);
     let mut optimizer = optimizer.clone();
@@ -64,7 +62,7 @@ fn train_model_simple(
 
     for epoch in 0..num_epochs {
         for batch in Arc::clone(&train_loader).iter() {
-            let loss = calc_loss_batch(batch.expect("Can not access batch").clone(), &model, device);
+            let loss = calc_loss_batch(batch.as_ref().expect("Can not access batch").clone(), &model, device);
             let grads = loss.backward();
             let grads_params = GradientsParams::from_grads(grads, &model);
             model = optimizer.step(0.0001, model, grads_params);
@@ -134,20 +132,19 @@ fn generate_and_print_sample(
 fn main() {
     let text = fs::read_to_string(FILEPATH).expect("Can not read file content");
     let tokenizer = tiktoken::get_encoding("gpt2").expect("Can not initialize tokenizer");
-    let device = Device::default();
+    let device = Device::flex().autodiff();
+
     device.seed(123);
 
     let config = GptConfig::new().with_context_length(256);
 
     let train_ratio = 0.9;
     let split_idx = (train_ratio * text.len() as f64) as usize;
-    let train_data = &text[..split_idx];
-    let val_data = &text[split_idx..];
+    let train_data = Arc::new(GptDataset::create(&text[..split_idx], tokenizer, config.context_length, 2));
+    let val_data = Arc::new(GptDataset::create(&text[split_idx..], tokenizer, config.context_length, 2));
     let train_loader: Arc<dyn DataLoader<GptBatch>> = create_dataloader(
         train_data,
-        tokenizer,
         2,
-        config.context_length,
         config.context_length,
         true,
         0,
@@ -155,9 +152,7 @@ fn main() {
     );
     let val_loader: Arc<dyn DataLoader<GptBatch>> = create_dataloader(
         val_data,
-        tokenizer,
         2,
-        config.context_length,
         config.context_length,
         true,
         0,

@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use burn::{Tensor, data::dataloader::DataLoader, nn::Embedding, tensor::Int};
 
-use burn_helpers::{GptBatch, create_dataloader};
+use burn_helpers::{GptBatch, GptDataset, create_dataloader};
 
 
 const FILE_PATH: &str = "../data/The_Verdict.txt";
@@ -63,12 +63,11 @@ fn main() {
     let stride = max_length;
     let shuffle = false;
     let num_workers = 1;
+    let dataset = Arc::new(GptDataset::create(&txt, tokenizer, batch_size, stride));
     let dataloader: Arc<dyn DataLoader<GptBatch>> = create_dataloader(
-        &txt,
-        tokenizer,
+        dataset,
         batch_size,
         max_length,
-        stride,
         shuffle,
         num_workers,
         &device.clone().into(),
