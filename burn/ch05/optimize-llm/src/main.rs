@@ -1,5 +1,5 @@
 use burn::nn::loss::CrossEntropyLossConfig;
-use burn::optim::{AdamW, AdamWConfig, GradientsParams, Optimizer};
+use burn::optim::{AdamWConfig, GradientsParams, ModuleOptimizer};
 use burn::prelude::*;
 use burn::{data::dataloader::DataLoader};
 use burn_helpers::{GptBatch, GptConfig, GptModel, create_dataloader};
@@ -12,9 +12,9 @@ const FILEPATH: &str = "data/The_Verdict.txt";
 
 fn calc_loss_batch(batch: GptBatch, model: &GptModel, device: &Device) -> Tensor<1> {
     let logits = model.forward(batch.input_ids);
-    let loss = CrossEntropyLossConfig::new().init(device);
+    let loss_fn = CrossEntropyLossConfig::new().init(device);
 
-    loss.forward(logits.flatten(0, 1), batch.target_ids.flatten(0, 1))
+    loss_fn.forward(logits.flatten(0, 1), batch.target_ids.flatten(0, 1))
 }
 
 fn calc_loss_loader(
@@ -46,7 +46,7 @@ fn train_model_simple(
     model: &mut GptModel,
     train_loader: Arc<dyn DataLoader<GptBatch>>,
     val_loader: Arc<dyn DataLoader<GptBatch>>,
-    optimizer: OptimizerAdaptor<AdamW, GptModel>,
+    optimizer: ModuleOptimizer,
     device: &Device,
     num_epochs: usize,
     // eval_freq: usize,
@@ -166,7 +166,7 @@ fn main() {
     let mut model = config.init(&device);
     let optimizer = AdamWConfig::new()
         .with_weight_decay(0.1)
-        .init::<GptModel>();
+        .init();
 
     let num_epochs = 10;
     let eval_iter = 5;
