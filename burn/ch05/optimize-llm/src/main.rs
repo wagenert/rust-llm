@@ -2,7 +2,7 @@ use burn::nn::loss::CrossEntropyLossConfig;
 use burn::optim::{AdamWConfig, GradientsParams, ModuleOptimizer};
 use burn::prelude::*;
 use burn::{data::dataloader::DataLoader};
-use burn_helpers::{GptBatch, GptConfig, GptDataset, GptModel, create_dataloader};
+use burn_helpers::{GptBatch, GptConfig, GptDataset, GptModel, create_dataloader, get_device};
 use std::{fs, sync::Arc};
 use train_helpers::TextTokenConverter;
 use train_helpers::generate_text_simple;
@@ -132,13 +132,7 @@ fn generate_and_print_sample(
 fn main() {
     let text = fs::read_to_string(FILEPATH).expect("Can not read file content");
     let tokenizer = tiktoken::get_encoding("gpt2").expect("Can not initialize tokenizer");
-    let device = 
-        if cfg!(target_vendor = "apple") {
-            Device::wgpu(DeviceKind::DefaultDevice).autodiff()
-        } else {
-            Device::flex().autodiff()
-        };
-
+    let device = get_device().autodiff();
     device.seed(123);
 
     let config = GptConfig::new().with_context_length(256);
