@@ -1,8 +1,9 @@
 use std::sync::Arc;
 
+use burn::prelude::*;
 use burn::{Tensor, data::dataloader::DataLoader, nn::Embedding, tensor::Int};
 
-use burn_helpers::{GptBatch, GptDataset, create_dataloader, get_device};
+use burn_helpers::{GptBatch, GptDataset, create_dataloader};
 
 
 const FILE_PATH: &str = "../data/The_Verdict.txt";
@@ -27,7 +28,7 @@ fn main() {
         println!("Context: {:?}, Next token: {:?}", context, desired);
     }
 
-    let device = get_device();
+    let device = Device::default();
     /*
     let batch_size = 8;
     let max_length = 4;

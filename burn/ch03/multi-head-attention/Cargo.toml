@@ -9,4 +9,4 @@ attention-helpers ={ path = "../attention-helpers"}
 [target.aarch64-apple-darwin.dependencies]
 burn = { workspace = true, features = ["wgpu", "metal"]}
 [target.x86_64-unknown-linux-gnu.dependencies]
-burn = { workspace = true, features = ["flex", "rayon"]}
+burn = { workspace = true, features = ["flex", "rayon", "simd", "x86-v4"]}
