@@ -1,9 +1,7 @@
 use basic_llm::example_deep_neural_network::ExampleDeepNeuralNetwork;
 use basic_llm::gradient_inspector::GradientInspector;
-use burn::backend::Flex;
 use burn::optim::GradientsParams;
 use burn::prelude::*;
-use burn::tensor::backend::BackendTypes;
 use llm_helpers::gpt_config::GptConfig124M;
 
 static _GPT_CONFIG_124M: GptConfig124M = GptConfig124M {
@@ -16,16 +14,14 @@ static _GPT_CONFIG_124M: GptConfig124M = GptConfig124M {
     qkv_bias: false,
 };
 
-type B = Flex<f32, i32>;
-type ComputeBackend = burn::backend::Autodiff<B>;
 
 fn print_gradients(
-    model: ExampleDeepNeuralNetwork<ComputeBackend>,
-    x: Tensor<ComputeBackend, 2>,
-    device: &<ComputeBackend as BackendTypes>::Device,
+    model: ExampleDeepNeuralNetwork,
+    x: Tensor<2>,
+    device: &Device,
 ) {
     let output = model.forward(x.clone());
-    let target = Tensor::<ComputeBackend, 2>::from_data([[0.0]], device);
+    let target = Tensor::<2>::from_data([[0.0]], device);
 
     let model_device = model.get_device();
     let outputs = output.to_device(&model_device);
@@ -63,13 +59,13 @@ fn print_gradients(
 }
 
 fn main() {
-    let device = <ComputeBackend as BackendTypes>::Device::default();
+    let device = Device::default();
     // let model = GptDummyModel::<MyBackend>::new(&GPT_CONFIG_124M, device);
     let layer_sizes = [3, 3, 3, 3, 3, 1];
-    let sample_input = Tensor::<ComputeBackend, 2>::from_data([[1.0, 0.0, -1.0]], &device);
-    ComputeBackend::seed(&device, 123);
+    let sample_input = Tensor::<2>::from_data([[1.0, 0.0, -1.0]], &device);
+    device.seed(123);
     let model_without_shortcut =
-        basic_llm::example_deep_neural_network::ExampleDeepNeuralNetwork::<ComputeBackend>::new(
+        basic_llm::example_deep_neural_network::ExampleDeepNeuralNetwork::new(
             &layer_sizes,
             false,
             &device,

@@ -1,24 +1,24 @@
+use burn::prelude::*;
 use burn::module::Module;
 use burn::nn::{Dropout, DropoutConfig, Linear, LinearConfig};
-use burn::prelude::Float;
 use burn::tensor::Bool;
 use burn::tensor::activation::softmax;
-use burn::tensor::{Tensor, backend::Backend};
+use burn::tensor::Tensor;
 
 #[derive(Module, Debug)]
-pub struct MultiHeadAttention<B: Backend> {
+pub struct MultiHeadAttention {
     d_out: usize,
     num_heads: usize,
     head_dim: usize,
-    w_query: Linear<B>,
-    w_key: Linear<B>,
-    w_value: Linear<B>,
-    out_proj: Linear<B>,
+    w_query: Linear,
+    w_key: Linear,
+    w_value: Linear,
+    out_proj: Linear,
     dropout: Dropout,
-    mask: Tensor<B, 2, Bool>,
+    mask: Tensor<2, Bool>,
 }
 
-impl<B: Backend> MultiHeadAttention<B> {
+impl MultiHeadAttention {
     pub fn new(
         d_in: usize,
         d_out: usize,
@@ -26,7 +26,7 @@ impl<B: Backend> MultiHeadAttention<B> {
         dropout: f64,
         num_heads: usize,
         qkv_bias: bool,
-        device: B::Device,
+        device: Device,
     ) -> Self {
         assert!(d_out % num_heads == 0, "d_out must be divisible by num_heads");
         let head_dim = d_out / num_heads;
@@ -49,7 +49,7 @@ impl<B: Backend> MultiHeadAttention<B> {
         }
     }
 
-    pub fn forward(&self, input: Tensor<B, 3, Float>) -> Tensor<B, 3, Float> {
+    pub fn forward(&self, input: Tensor<3, Float>) -> Tensor<3, Float> {
         let shape = input.shape();
         // println!("Input Shape: {:?}", shape);
         let batch_size = shape[0];

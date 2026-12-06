@@ -9,17 +9,17 @@ use burn::prelude::*;
 use burn_helpers::MultiHeadAttention;
 
 #[derive(Module, Debug)]
-pub struct TransformerBlock<B: Backend> {
-    attention: MultiHeadAttention<B>,
-    feedforward: FeedForwardModule<B>,
-    layer_norm1: LayerNorm<B>,
-    layer_norm2: LayerNorm<B>,
+pub struct TransformerBlock {
+    attention: MultiHeadAttention,
+    feedforward: FeedForwardModule,
+    layer_norm1: LayerNorm,
+    layer_norm2: LayerNorm,
     drop_shortcut: Dropout,
 }
 
-impl<B: Backend> TransformerBlock<B> {
-    pub fn new(config: &GptConfig124M, device: B::Device) -> Self {
-        let attention = MultiHeadAttention::<B>::new(
+impl TransformerBlock {
+    pub fn new(config: &GptConfig124M, device: Device) -> Self {
+        let attention = MultiHeadAttention::new(
             config.emb_dim,
             config.emb_dim,
             config.context_length,
@@ -28,7 +28,7 @@ impl<B: Backend> TransformerBlock<B> {
             config.qkv_bias,
             device.clone(),
         );
-        let feedforward = FeedForwardModule::<B>::new(&config, &device);
+        let feedforward = FeedForwardModule::new(config, &device);
         let layer_norm1 = LayerNormConfig::new(config.emb_dim).init(&device);
         let layer_norm2 = LayerNormConfig::new(config.emb_dim).init(&device);
         let drop_shortcut = DropoutConfig::new(config.drop_rate).init();
@@ -41,7 +41,7 @@ impl<B: Backend> TransformerBlock<B> {
         }
     }
 
-    pub fn forward(&self, input: Tensor<B, 3>) -> Tensor<B, 3> {
+    pub fn forward(&self, input: Tensor<3>) -> Tensor<3> {
         let x = self.layer_norm1.forward(input.clone());
         let x = self.attention.forward(x);
         let x = self.drop_shortcut.forward(x);

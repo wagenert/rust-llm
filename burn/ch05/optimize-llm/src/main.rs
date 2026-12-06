@@ -1,40 +1,34 @@
-use burn::backend::wgpu::Wgpu;
-use burn::module::AutodiffModule;
 use burn::nn::loss::CrossEntropyLossConfig;
-use burn::optim::adaptor::OptimizerAdaptor;
-use burn::optim::{AdamW, AdamWConfig, GradientsParams, Optimizer};
+use burn::optim::{AdamWConfig, GradientsParams, ModuleOptimizer};
 use burn::prelude::*;
-use burn::tensor::backend::{AutodiffBackend, BackendTypes};
-use burn::{backend::Autodiff, data::dataloader::DataLoader};
-use burn_helpers::{GptBatch, GptConfig, GptModel, create_dataloader};
+use burn::{data::dataloader::DataLoader};
+use burn_helpers::{GptBatch, GptConfig, GptDataset, GptModel, create_dataloader};
 use std::{fs, sync::Arc};
 use train_helpers::TextTokenConverter;
 use train_helpers::generate_text_simple;
 
-type InnerBackend = Wgpu<f32, i32>;
-type OptimizeBackend = Autodiff<InnerBackend>;
 
 const FILEPATH: &str = "data/The_Verdict.txt";
 
-fn calc_loss_batch<B: Backend>(batch: GptBatch<B>, model: &GptModel<B>, device: &B::Device) -> Tensor<B, 1> {
+fn calc_loss_batch(batch: GptBatch, model: &GptModel, device: &Device) -> Tensor<1> {
     let logits = model.forward(batch.input_ids);
-    let loss = CrossEntropyLossConfig::new().init(device);
+    let loss_fn = CrossEntropyLossConfig::new().init(device);
 
-    loss.forward(logits.flatten(0, 1), batch.target_ids.flatten(0, 1))
+    loss_fn.forward(logits.flatten(0, 1), batch.target_ids.flatten(0, 1))
 }
 
-fn calc_loss_loader<B: Backend>(
-    data_loader: Arc<dyn DataLoader<B, GptBatch<B>>>,
-    model: &GptModel<B>,
-    device: &B::Device,
+fn calc_loss_loader(
+    data_loader: Arc<dyn DataLoader<GptBatch>>,
+    model: &GptModel,
+    device: &Device,
     num_batches: Option<u32>,
 ) -> f32 {
     let mut total_loss = 0.0;
     let mut batches_count = 0;
     for batch in data_loader.iter() {
         batches_count += 1;
-        let loss = calc_loss_batch(batch, model, device);
-        total_loss += loss.mean().into_scalar().to_f32();
+        let loss = calc_loss_batch(batch.expect("Can not access batch"), model, device);
+        total_loss += loss.mean().into_scalar::<f32>();
         if let Some(max_batches) = num_batches {
             if batches_count >= max_batches {
                 break;
@@ -48,19 +42,17 @@ fn calc_loss_loader<B: Backend>(
     total_loss / (batches_count as f32)
 }
 
-fn train_model_simple<B: AutodiffBackend>(
-    model: &mut GptModel<B>,
-    train_loader: Arc<dyn DataLoader<B, GptBatch<B>>>,
-    val_loader: Arc<dyn DataLoader<B, GptBatch<B>>>,
-    optimizer: OptimizerAdaptor<AdamW, GptModel<B>, B>,
-    device: &B::Device,
+fn train_model_simple(
+    model: &mut GptModel,
+    train_loader: Arc<dyn DataLoader<GptBatch>>,
+    val_loader: Arc<dyn DataLoader<GptBatch>>,
+    optimizer: ModuleOptimizer,
+    device: &Device,
     num_epochs: usize,
-    // eval_freq: usize,
     eval_iter: usize,
     start_context: &str,
-    // tokenizer: &CoreBpe,
 ) -> (Vec<f32>, Vec<f32>, Vec<usize>) {
-    let mut model = GptModel::<B>::clone(model);
+    let mut model = GptModel::clone(model);
     let mut optimizer = optimizer.clone();
     let mut train_losses = Vec::new();
     let mut val_losses = Vec::new();
@@ -70,12 +62,12 @@ fn train_model_simple<B: AutodiffBackend>(
 
     for epoch in 0..num_epochs {
         for batch in Arc::clone(&train_loader).iter() {
-            let loss = calc_loss_batch(batch.clone(), &model, device);
+            let loss = calc_loss_batch(batch.as_ref().expect("Can not access batch").clone(), &model, device);
             let grads = loss.backward();
             let grads_params = GradientsParams::from_grads(grads, &model);
             model = optimizer.step(0.0001, model, grads_params);
 
-            tokens_seen += batch.input_ids.shape().num_elements();
+            tokens_seen += batch.expect("Can not access batch").input_ids.shape().num_elements();
             global_step += 1;
             let (train_loss, val_loss) = evaluate_model(
                 &model,
@@ -104,11 +96,11 @@ fn train_model_simple<B: AutodiffBackend>(
     (train_losses, val_losses, track_tokens_seen)
 }
 
-fn evaluate_model<B: AutodiffBackend>(
-    model: &GptModel<B>,
-    train_loader: Arc<dyn DataLoader<B, GptBatch<B>>>,
-    val_loader: Arc<dyn DataLoader<B, GptBatch<B>>>,
-    device: &B::Device,
+fn evaluate_model(
+    model: &GptModel,
+    train_loader: Arc<dyn DataLoader<GptBatch>>,
+    val_loader: Arc<dyn DataLoader<GptBatch>>,
+    device: &Device,
     eval_iter: usize,
 ) -> (f32, f32) {
     let train_loss = calc_loss_loader(train_loader, &model, device, Some(eval_iter as u32));
@@ -116,10 +108,10 @@ fn evaluate_model<B: AutodiffBackend>(
     (train_loss, val_loss)
 }
 
-fn generate_and_print_sample<B: AutodiffBackend>(
-    model: &GptModel<B>,
+fn generate_and_print_sample(
+    model: &GptModel,
     //tokenizer: &CoreBpe,
-    device: &B::Device,
+    device: &Device,
     start_context: &str,
 ) {
     let eval_model = model.valid();
@@ -140,30 +132,26 @@ fn generate_and_print_sample<B: AutodiffBackend>(
 fn main() {
     let text = fs::read_to_string(FILEPATH).expect("Can not read file content");
     let tokenizer = tiktoken::get_encoding("gpt2").expect("Can not initialize tokenizer");
-    let device = <OptimizeBackend as BackendTypes>::Device::default();
-    OptimizeBackend::seed(&device, 123);
+    let device = Device::default().autodiff();
+    device.seed(123);
 
     let config = GptConfig::new().with_context_length(256);
 
     let train_ratio = 0.9;
     let split_idx = (train_ratio * text.len() as f64) as usize;
-    let train_data = &text[..split_idx];
-    let val_data = &text[split_idx..];
-    let train_loader: Arc<dyn DataLoader<_, GptBatch<_>>> = create_dataloader::<OptimizeBackend>(
+    let train_data = Arc::new(GptDataset::create(&text[..split_idx], tokenizer, config.context_length, 2));
+    let val_data = Arc::new(GptDataset::create(&text[split_idx..], tokenizer, config.context_length, 2));
+    let train_loader: Arc<dyn DataLoader<GptBatch>> = create_dataloader(
         train_data,
-        tokenizer,
         2,
-        config.context_length,
         config.context_length,
         true,
         0,
         &device,
     );
-    let val_loader: Arc<dyn DataLoader<_, GptBatch<_>>> = create_dataloader::<OptimizeBackend>(
+    let val_loader: Arc<dyn DataLoader<GptBatch>> = create_dataloader(
         val_data,
-        tokenizer,
         2,
-        config.context_length,
         config.context_length,
         true,
         0,
@@ -172,7 +160,7 @@ fn main() {
     let mut model = config.init(&device);
     let optimizer = AdamWConfig::new()
         .with_weight_decay(0.1)
-        .init::<OptimizeBackend, GptModel<OptimizeBackend>>();
+        .init();
 
     let num_epochs = 10;
     let eval_iter = 5;

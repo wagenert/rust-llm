@@ -1,5 +1,6 @@
 use crate::GptModel;
-use burn::{config::Config, tensor::backend::Backend};
+use burn::prelude::*;
+use burn::config::Config;
 
 pub struct GptConfig124M {
     pub vocab_size: usize,
@@ -30,7 +31,7 @@ pub struct GptConfig {
 }
 
 impl GptConfig {
-    pub fn init<B: Backend>(&self, device: &B::Device) -> GptModel<B> {
+    pub fn init(&self, device: &Device) -> GptModel {
         GptModel::new(self, device)
     }
 }
