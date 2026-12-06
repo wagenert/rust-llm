@@ -127,8 +127,6 @@ pub fn create_dataloader(
     num_workers: usize,
     device: &Device,
 ) -> Arc<dyn DataLoader<GptBatch>> {
-    // let dataset = Arc::new(GptDataset::create(txt, tokenizer, max_length, stride));
-    // let strategy = Box::new(FixBatchStrategy::<u32>::new(batch_size));
 
     let batcher = GptBatcher::new(max_length);
     let dataloader: Arc<dyn DataLoader<GptBatch>> = if shuffle {

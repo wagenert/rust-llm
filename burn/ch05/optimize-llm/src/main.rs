@@ -28,7 +28,8 @@ fn calc_loss_loader(
     for batch in data_loader.iter() {
         batches_count += 1;
         let loss = calc_loss_batch(batch.expect("Can not access batch"), model, device);
-        total_loss += loss.mean().into_scalar::<f32>();
+        let loss_scalar: f32 = loss.mean().try_into_scalar().expect("Can not extract loss into scalar.");
+        total_loss += loss_scalar;
         if let Some(max_batches) = num_batches {
             if batches_count >= max_batches {
                 break;
@@ -132,32 +133,35 @@ fn generate_and_print_sample(
 fn main() {
     let text = fs::read_to_string(FILEPATH).expect("Can not read file content");
     let tokenizer = tiktoken::get_encoding("gpt2").expect("Can not initialize tokenizer");
-    let device = Device::default().autodiff();
+    let device = Device::default();
     device.seed(123);
+    let autodiff_device = device.clone().autodiff();
 
     let config = GptConfig::new().with_context_length(256);
 
     let train_ratio = 0.9;
     let split_idx = (train_ratio * text.len() as f64) as usize;
-    let train_data = Arc::new(GptDataset::create(&text[..split_idx], tokenizer, config.context_length, 2));
-    let val_data = Arc::new(GptDataset::create(&text[split_idx..], tokenizer, config.context_length, 2));
+    let stride = 2;
+    let batch_size = 16;
+    let train_data = Arc::new(GptDataset::create(&text[..split_idx], tokenizer, config.context_length, stride));
+    let val_data = Arc::new(GptDataset::create(&text[split_idx..], tokenizer, config.context_length, stride));
     let train_loader: Arc<dyn DataLoader<GptBatch>> = create_dataloader(
         train_data,
-        2,
+        batch_size,
         config.context_length,
         true,
         0,
-        &device,
+        &autodiff_device,
     );
     let val_loader: Arc<dyn DataLoader<GptBatch>> = create_dataloader(
         val_data,
-        2,
+        batch_size,
         config.context_length,
         true,
         0,
-        &device,
+        &autodiff_device,
     );
-    let mut model = config.init(&device);
+    let mut model = config.init(&autodiff_device);
     let optimizer = AdamWConfig::new()
         .with_weight_decay(0.1)
         .init();
@@ -170,7 +174,7 @@ fn main() {
         train_loader,
         val_loader,
         optimizer,
-        &device,
+        &autodiff_device,
         num_epochs,
         eval_iter,
         start_context,

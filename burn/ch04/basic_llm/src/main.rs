@@ -60,16 +60,16 @@ fn print_gradients(
 
 fn main() {
     let device = Device::default();
-    // let model = GptDummyModel::<MyBackend>::new(&GPT_CONFIG_124M, device);
+    let autodiff_device = device.autodiff();
     let layer_sizes = [3, 3, 3, 3, 3, 1];
-    let sample_input = Tensor::<2>::from_data([[1.0, 0.0, -1.0]], &device);
-    device.seed(123);
+    let sample_input = Tensor::<2>::from_data([[1.0, 0.0, -1.0]], &autodiff_device);
+    autodiff_device.seed(123);
     let model_without_shortcut =
         basic_llm::example_deep_neural_network::ExampleDeepNeuralNetwork::new(
             &layer_sizes,
             false,
-            &device,
+            &autodiff_device,
         );
     println!("Model without shortcut: {:?}", model_without_shortcut);
-    print_gradients(model_without_shortcut, sample_input, &device);
+    print_gradients(model_without_shortcut, sample_input, &autodiff_device);
 }

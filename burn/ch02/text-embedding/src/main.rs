@@ -2,7 +2,7 @@ mod simple_tokenizers;
 use std::{fs::File, io::Read};
 use regex::Regex;
 
-const FILE_PATH: &str = "../data/The_Verdict.txt";
+const FILE_PATH: &str = "data/The_Verdict.txt";
 fn main() {
     let mut file = File::open(FILE_PATH).expect("Failed to open file");
     let mut content = String::new();
