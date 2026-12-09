@@ -1,6 +1,6 @@
 use burn::prelude::*;
 use burn::nn::LayerNormConfig;
-use burn::{module::Module, nn::LayerNorm, tensor::backend::Backend};
+use burn::{module::Module, nn::LayerNorm, };
 
 use crate::model::attention::{CasualSelfAttention, CasualSelfAttentionConfig};
 use crate::model::mlp::{Mlp, MlpConfig};
@@ -30,21 +30,21 @@ impl TransformerBlockConfig {
         }
     }
 
-    pub fn init<B: Backend>(&self, device: &B::Device) -> TransformerBlock<B> {
+    pub fn init(&self, device: &Device) -> TransformerBlock {
         TransformerBlock::new(&self, device)
     }
 }
 
 #[derive(Module, Debug)]
-pub struct TransformerBlock<B: Backend> {
-    ln_1: LayerNorm<B>,
-    attn: CasualSelfAttention<B>,
-    ln_2: LayerNorm<B>,
-    mlp: Mlp<B>,
+pub struct TransformerBlock {
+    ln_1: LayerNorm,
+    attn: CasualSelfAttention,
+    ln_2: LayerNorm,
+    mlp: Mlp,
 }
 
-impl<B: Backend> TransformerBlock<B> {
-    pub fn new(config: &TransformerBlockConfig, device: &B::Device) -> Self {
+impl TransformerBlock {
+    pub fn new(config: &TransformerBlockConfig, device: &Device) -> Self {
         let ln_config = LayerNormConfig::new(config.d_model)
             .with_epsilon(config.epsilon)
             .with_bias(config.qkv_bias);
@@ -55,7 +55,7 @@ impl<B: Backend> TransformerBlock<B> {
         Self { ln_1, ln_2, attn, mlp }
     }
 
-    pub fn forward(&self, input: Tensor<B, 3>) -> Tensor<B, 3> {
+    pub fn forward(&self, input: Tensor<3>) -> Tensor<3> {
         let residual = input.clone();
         let x = self.ln_1.forward(input);
         let x = self.attn.forward(x);

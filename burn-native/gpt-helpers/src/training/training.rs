@@ -4,11 +4,10 @@ use crate::NativeGptBatch;
 use crate::dataset::NativeGptDataset;
 use crate::{NativeGptDataBatcher, model::Gpt2ModelConfig};
 use burn::prelude::*;
-use burn::record::CompactRecorder;
 
 use burn::train::metric::{AccuracyMetric, LossMetric};
 use burn::train::{Learner, SupervisedTraining};
-use burn::{config::Config, data::dataloader::DataLoaderBuilder, optim::AdamWConfig, tensor::backend::AutodiffBackend};
+use burn::{config::Config, data::dataloader::DataLoaderBuilder, optim::AdamWConfig};
 
 #[derive(Config, Debug)]
 pub struct TrainingConfig {
@@ -30,12 +29,12 @@ fn create_artifact_dir(artifact_dir: &str) {
     std::fs::remove_dir_all(artifact_dir).ok();
     std::fs::create_dir_all(artifact_dir).expect("Failed to create artifact directory");
 }
-pub fn train<B: AutodiffBackend>(
+pub fn train(
     artifact_dir: &str,
     input: &str,
     tokenizer: &tiktoken::CoreBpe,
     config: TrainingConfig,
-    device: &B::Device,
+    device: &Device,
 ) {
     create_artifact_dir(artifact_dir);
 
@@ -43,19 +42,19 @@ pub fn train<B: AutodiffBackend>(
         .save(format!("{}/config.json", artifact_dir))
         .expect("Failed to save config");
 
-    B::seed(&device, config.seed);
+    device.seed(config.seed);
 
     let batcher = NativeGptDataBatcher::default();
     let dataset = NativeGptDataset::new(input, tokenizer, 768, 64);
 
-    let dataloader_train: Arc<dyn burn::data::dataloader::DataLoader<B, NativeGptBatch<B>>> =
+    let dataloader_train: Arc<dyn burn::data::dataloader::DataLoader<NativeGptBatch>> =
         DataLoaderBuilder::new(batcher.clone())
             .batch_size(config.batch_size)
             .num_workers(config.num_workers)
             .shuffle(config.seed)
             .build(dataset.train());
 
-    let dataloader_test: Arc<dyn burn::data::dataloader::DataLoader<B::InnerBackend, NativeGptBatch<B::InnerBackend>>> =
+    let dataloader_test: Arc<dyn burn::data::dataloader::DataLoader<NativeGptBatch>> =
         DataLoaderBuilder::new(batcher)
             .batch_size(config.batch_size)
             .num_workers(config.num_workers)
@@ -64,15 +63,15 @@ pub fn train<B: AutodiffBackend>(
 
     let training = SupervisedTraining::new(artifact_dir, dataloader_train, dataloader_test)
         .metrics((LossMetric::new(), AccuracyMetric::new()))
-        .with_file_checkpointer(CompactRecorder::new())
+        .with_default_checkpointers()
         .num_epochs(config.epochs)
         .summary();
 
-    let model = config.model.init::<B>(&device);
+    let model = config.model.init(&device);
     let result = training.launch(Learner::new(model, config.optimizer.init(), config.learning_rate));
 
     result
         .model
-        .save_file(format!("{}/model", artifact_dir), &CompactRecorder::new())
+        .save_file(format!("{}/model", artifact_dir))
         .expect("Failed to save model");
 }

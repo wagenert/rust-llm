@@ -34,14 +34,14 @@ impl CasualSelfAttentionConfig {
         self.n_embed / self.n_head
     }
 
-    pub fn init<B: Backend>(&self, device: &B::Device) -> CasualSelfAttention<B> {
+    pub fn init(&self, device: &Device) -> CasualSelfAttention {
         CasualSelfAttention::new(self, device)
     }
 }
 #[derive(Module, Debug)]
-pub struct CasualSelfAttention<B: Backend> {
-    c_attn: Linear<B>,
-    c_proj: Linear<B>,
+pub struct CasualSelfAttention {
+    c_attn: Linear,
+    c_proj: Linear,
     attn_drop: Dropout,
     resid_drop: Dropout,
     n_head: usize,
@@ -49,8 +49,8 @@ pub struct CasualSelfAttention<B: Backend> {
     max_seq_len: usize,
 }
 
-impl<B: Backend> CasualSelfAttention<B> {
-    pub fn new(config: &CasualSelfAttentionConfig, device: &B::Device) -> Self {
+impl CasualSelfAttention {
+    pub fn new(config: &CasualSelfAttentionConfig, device: &Device) -> Self {
         let attn_drop = DropoutConfig::new(config.drop_rate).init();
         let resid_drop = DropoutConfig::new(config.drop_rate).init();
         let c_attn = LinearConfig::new(config.n_embed, 3 * config.n_embed)
@@ -70,7 +70,7 @@ impl<B: Backend> CasualSelfAttention<B> {
         }
     }
 
-    pub fn forward(&self, input: Tensor<B, 3>) -> Tensor<B, 3> {
+    pub fn forward(&self, input: Tensor<3>) -> Tensor<3> {
         let [batch_size, seq_length, _] = input.dims();
         // 1. Combined QKV projection
         // x: [B, T, n_embd]  →  qkv: [B, T, 3*n_embd]
@@ -124,9 +124,9 @@ impl<B: Backend> CasualSelfAttention<B> {
         self.resid_drop.forward(out)
     }
 
-    fn causal_mask(&self, seq_length: usize, device: &B::Device) -> Tensor<B, 4, Float> {
-        let mut mask = Tensor::<B, 2, Float>::zeros([seq_length, seq_length], device);
-        let boolean_mask = Tensor::<B, 2, Bool>::tril_mask([seq_length, seq_length], 0, device);
+    fn causal_mask(&self, seq_length: usize, device: &Device) -> Tensor<4, Float> {
+        let mut mask = Tensor::<2, Float>::zeros([seq_length, seq_length], device);
+        let boolean_mask = Tensor::<2, Bool>::tril_mask([seq_length, seq_length], 0, device);
         mask = mask.mask_fill(boolean_mask, f64::NEG_INFINITY);
         mask.unsqueeze::<4>()
     }

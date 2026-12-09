@@ -2,7 +2,6 @@ use burn::module::Module;
 use burn::nn::loss::CrossEntropyLossConfig;
 use burn::nn::{Dropout, DropoutConfig, Embedding, EmbeddingConfig, LayerNorm, LayerNormConfig, Linear, LinearConfig};
 use burn::prelude::*;
-use burn::tensor::backend::AutodiffBackend;
 use burn::train::{ClassificationOutput, InferenceStep, TrainOutput, TrainStep};
 
 use crate::model::transformer::{TransformerBlock, TransformerBlockConfig};
@@ -31,23 +30,23 @@ pub struct Gpt2ModelConfig {
 }
 
 impl Gpt2ModelConfig {
-    pub fn init<B: Backend>(&self, device: &B::Device) -> Gpt2Model<B> {
+    pub fn init(&self, device: &Device) -> Gpt2Model {
         Gpt2Model::new(self, device)
     }
 }
 
 #[derive(Debug, Module)]
-pub struct Gpt2Model<B: Backend> {
-    wte: Embedding<B>,
-    wpe: Embedding<B>,
+pub struct Gpt2Model {
+    wte: Embedding,
+    wpe: Embedding,
     dropout: Dropout,
-    transformers: Vec<TransformerBlock<B>>,
-    ln_f: LayerNorm<B>,
-    lm_head: Linear<B>,
+    transformers: Vec<TransformerBlock>,
+    ln_f: LayerNorm,
+    lm_head: Linear,
 }
 
-impl<B: Backend> Gpt2Model<B> {
-    pub fn new(config: &Gpt2ModelConfig, device: &B::Device) -> Self {
+impl Gpt2Model {
+    pub fn new(config: &Gpt2ModelConfig, device: &Device) -> Self {
         let wte = EmbeddingConfig::new(config.vocab_size, config.n_embed).init(device);
         let wpe = EmbeddingConfig::new(config.context_length, config.n_embed).init(device);
         let dropout = DropoutConfig::new(config.drop_rate).init();
@@ -70,13 +69,13 @@ impl<B: Backend> Gpt2Model<B> {
         }
     }
 
-    pub fn forward(&self, input: Tensor<B, 2, Int>) -> Tensor<B, 3> {
+    pub fn forward(&self, input: Tensor<2, Int>) -> Tensor<3> {
         let input_shape = input.shape();
         let _batch_size = input_shape[0];
         let seq_length = input_shape[1];
         let tok_embeds = self.wte.forward(input.clone());
         let pos_input =
-            Tensor::<B, 1, Int>::from_data(Vec::from_iter(0..seq_length).as_slice(), &input.device()).unsqueeze();
+            Tensor::<1, Int>::from_data(Vec::from_iter(0..seq_length).as_slice(), &input.device()).unsqueeze();
         let pos_embeds = self.wpe.forward(pos_input);
         let x = tok_embeds + pos_embeds;
         let mut x = self.dropout.forward(x);
@@ -91,9 +90,9 @@ impl<B: Backend> Gpt2Model<B> {
 
     pub fn forward_classification(
         &self,
-        input: Tensor<B, 2, Int>,
-        targets: Tensor<B, 2, Int>,
-    ) -> ClassificationOutput<B> {
+        input: Tensor<2, Int>,
+        targets: Tensor<2, Int>,
+    ) -> ClassificationOutput {
         let flat_targets = targets.clone().flatten(0, 1);
         let output = self.forward(input);
         let output = output.flatten(0, 1);
@@ -108,19 +107,19 @@ impl<B: Backend> Gpt2Model<B> {
     }
 }
 
-impl<B: AutodiffBackend> TrainStep for Gpt2Model<B> {
-    type Input = NativeGptBatch<B>;
-    type Output = ClassificationOutput<B>;
+impl TrainStep for Gpt2Model {
+    type Input = NativeGptBatch;
+    type Output = ClassificationOutput;
 
-    fn step(&self, input: Self::Input) -> TrainOutput<ClassificationOutput<B>> {
+    fn step(&self, input: Self::Input) -> TrainOutput<ClassificationOutput> {
         let item = self.forward_classification(input.input_ids, input.target_ids);
         TrainOutput::new(self, item.loss.backward(), item)
     }
 }
 
-impl<B: Backend> InferenceStep for Gpt2Model<B> {
-    type Input = NativeGptBatch<B>;
-    type Output = ClassificationOutput<B>;
+impl InferenceStep for Gpt2Model {
+    type Input = NativeGptBatch;
+    type Output = ClassificationOutput;
 
     fn step(&self, input: Self::Input) -> Self::Output {
         self.forward_classification(input.input_ids, input.target_ids)
