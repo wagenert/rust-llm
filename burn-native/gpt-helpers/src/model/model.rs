@@ -37,12 +37,12 @@ impl Gpt2ModelConfig {
 
 #[derive(Debug, Module)]
 pub struct Gpt2Model {
-    wte: Embedding,
-    wpe: Embedding,
+    pub wte: Embedding,
+    pub wpe: Embedding,
     dropout: Dropout,
-    transformers: Vec<TransformerBlock>,
-    ln_f: LayerNorm,
-    lm_head: Linear,
+    pub transformers: Vec<TransformerBlock>,
+    pub ln_f: LayerNorm,
+    pub lm_head: Linear,
 }
 
 impl Gpt2Model {

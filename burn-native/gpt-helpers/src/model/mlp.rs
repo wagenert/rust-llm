@@ -32,9 +32,9 @@ impl MlpConfig {
 }
 #[derive(Module, Debug)]
 pub struct Mlp {
-    c_fc: Linear,
+    pub c_fc: Linear,
     act: Gelu,
-    c_proj: Linear,
+    pub c_proj: Linear,
     dropout: Dropout,
 }
 

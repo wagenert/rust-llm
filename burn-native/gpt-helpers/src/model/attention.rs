@@ -40,8 +40,8 @@ impl CasualSelfAttentionConfig {
 }
 #[derive(Module, Debug)]
 pub struct CasualSelfAttention {
-    c_attn: Linear,
-    c_proj: Linear,
+    pub c_attn: Linear,
+    pub c_proj: Linear,
     attn_drop: Dropout,
     resid_drop: Dropout,
     n_head: usize,

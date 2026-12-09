@@ -37,10 +37,10 @@ impl TransformerBlockConfig {
 
 #[derive(Module, Debug)]
 pub struct TransformerBlock {
-    ln_1: LayerNorm,
-    attn: CasualSelfAttention,
-    ln_2: LayerNorm,
-    mlp: Mlp,
+    pub ln_1: LayerNorm,
+    pub attn: CasualSelfAttention,
+    pub ln_2: LayerNorm,
+    pub mlp: Mlp,
 }
 
 impl TransformerBlock {

@@ -2,7 +2,7 @@ use burn::prelude::*;
 use std::collections::HashMap;
 use anyhow::{Context, Result};
 use gpt_helpers::Gpt2Model;
-use burn::{module::{Module, Param}};
+use burn::{module::{ Param}};
 
 type TensorMap = HashMap<String, (Vec<usize>, Vec<f32>)>;
 
@@ -33,9 +33,8 @@ pub fn get_tensor<const D: usize>(tensor_map: &TensorMap, key: &str, device: &De
     Ok(tensor)
 }
 
-pub fn load_gpt2_weights(model: Gpt2Model, tensormap: &TensorMap, device: &Device) -> Result<Gpt2Model> {
-    let model_to_load = model.clone();
-    let mut model_record = model.into_record();
+pub fn load_gpt2_weights(mut model: Gpt2Model, tensormap: &TensorMap, device: &Device) -> Result<Gpt2Model> {
+    //let mut model_record = model.into_record();
     let prefix = if tensormap.contains_key("transformer.wte.weight") {
         "transformer."
     } else if tensormap.contains_key("wte.weight") {
@@ -44,11 +43,11 @@ pub fn load_gpt2_weights(model: Gpt2Model, tensormap: &TensorMap, device: &Devic
         anyhow::bail!("Cannot find any known prefix in the tensor map.");
     };
 
-    model_record.wte.weight = Param::from_tensor(get_tensor::<2>(tensormap, &format!("{}wte.weight", prefix), device)?);
-    model_record.wpe.weight = Param::from_tensor(get_tensor::<2>(tensormap, &format!("{}wpe.weight", prefix), device)?);
+    model.wte.weight = Param::from_tensor(get_tensor::<2>(tensormap, &format!("{}wte.weight", prefix), device)?);
+    model.wpe.weight = Param::from_tensor(get_tensor::<2>(tensormap, &format!("{}wpe.weight", prefix), device)?);
 
-    model_record.ln_f.gamma = Param::from_tensor(get_tensor::<1>(tensormap, &format!("{}ln_f.weight", prefix), device)?);
-    model_record.ln_f.beta = Some(Param::from_tensor(get_tensor::<1>(tensormap, &format!("{}ln_f.bias", prefix), device)?));
+    model.ln_f.gamma = Param::from_tensor(get_tensor::<1>(tensormap, &format!("{}ln_f.weight", prefix), device)?);
+    model.ln_f.beta = Some(Param::from_tensor(get_tensor::<1>(tensormap, &format!("{}ln_f.bias", prefix), device)?));
 
     let lm_head_weight = if tensormap.contains_key(&format!("{}lm_head.weight", prefix))     {
         let tensor = get_tensor::<2>(tensormap, &format!("{}lm_head.weight", prefix), device)?;
@@ -57,13 +56,13 @@ pub fn load_gpt2_weights(model: Gpt2Model, tensormap: &TensorMap, device: &Devic
         let wte = get_tensor::<2>(tensormap, &format!("{}wte.weight", prefix), device)?;
         wte.transpose()
     };
-    model_record.lm_head.weight = Param::from_tensor(lm_head_weight);
-    model_record.lm_head.bias = None;
+    model.lm_head.weight = Param::from_tensor(lm_head_weight);
+    model.lm_head.bias = None;
 
-    let n_layers = model_record.transformers.len();
+    let n_layers = model.transformers.len();
     for i in 0..n_layers {
         let block_prefix = format!("{}h.{}", prefix, i);
-        let block = &mut model_record.transformers[i];
+        let block = &mut model.transformers[i];
         block.ln_1.gamma = Param::from_tensor(get_tensor::<1>(tensormap, &format!("{}.ln_1.weight", block_prefix), device)?);
         block.ln_1.beta = Some(Param::from_tensor(get_tensor::<1>(tensormap, &format!("{}.ln_1.bias", block_prefix), device)?));
 
@@ -80,5 +79,5 @@ pub fn load_gpt2_weights(model: Gpt2Model, tensormap: &TensorMap, device: &Devic
         block.mlp.c_proj.weight = Param::from_tensor(get_tensor::<2>(tensormap, &format!("{}.mlp.c_proj.weight", block_prefix), device)?);
         block.mlp.c_proj.bias = Some(Param::from_tensor(get_tensor::<1>(tensormap, &format!("{}.mlp.c_proj.bias", block_prefix), device)?));
     }
-    Ok(model_to_load.load_record(model_record))
+    Ok(model)
 }
