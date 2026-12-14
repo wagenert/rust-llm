@@ -2,34 +2,6 @@ use std::fs::File;
 
 use polars::prelude::*;
 
-struct BalancedDataSet {
-    dfs: Vec<DataFrame>,
-}
-
-impl BalancedDataSet {
-    pub fn create(df: DataFrame, column: &str) -> PolarsResult<Self> {
-        let dfs = df.partition_by([column], true)?;
-        Ok(Self { dfs })
-    }
-
-    fn get_balanced_sample(&self) -> Result<Vec<DataFrame>, PolarsError> {
-        if let Some(min_height) = self.dfs.iter().map(|df| df.height()).min() {
-            let mut balanced_dataset = Vec::with_capacity(self.dfs.len());
-            for df in self.dfs.clone() {
-                if df.height() == min_height {
-                    balanced_dataset.push(df);
-                    continue;
-                }
-                let pruned_df = df.sample_n_literal(min_height, false, Some(true), Some(123))?;
-                balanced_dataset.push(pruned_df);
-            }
-            Ok(balanced_dataset)
-        } else {
-            Err(PolarsError::NoData("No data in dataset".into()))
-        }
-    }
-}
-
 fn load_csv_dataframe_from_file(path: &str, read_options: CsvReadOptions) -> Result<DataFrame, PolarsError> {
     read_options.try_into_reader_with_file_path(Some(path.into()))?.finish()
 }

@@ -1,24 +1,25 @@
 [workspace]
 resolver = "3"
 members = [
-    "ch03/attention-weights",
-    "burn-helpers",
-    "ch02/byte-pair-encoding",
-    "ch03/casual-attention",
-    "ch03/context-vectors",
-    "ch02/text-embedding",
-    "ch03/multi-head-attention",
-    "ch04/basic_llm",
-    "ch04/transformer-block",
-    "ch04/llm-helpers",
-    "ch04/full_model",
-    "ch04/generate-text",
-    "ch05/eval_model",
-    "ch03/attention-helpers",
-    "ch05/calculate-loss",
-    "ch05/train-helpers",
-    "ch05/optimize-llm", "ch06/prepare-dataset",
-    "gpt-helpers",
+  "ch03/attention-weights",
+  "burn-helpers",
+  "ch02/byte-pair-encoding",
+  "ch03/casual-attention",
+  "ch03/context-vectors",
+  "ch02/text-embedding",
+  "ch03/multi-head-attention",
+  "ch04/basic_llm",
+  "ch04/transformer-block",
+  "ch04/llm-helpers",
+  "ch04/full_model",
+  "ch04/generate-text",
+  "ch05/eval_model",
+  "ch03/attention-helpers",
+  "ch05/calculate-loss",
+  "ch05/train-helpers",
+  "ch05/optimize-llm",
+  "ch06/prepare-dataset",
+  "gpt-helpers",
 ]
 
 [profile.dev]
@@ -26,7 +27,17 @@ opt-level = 1
 
 [workspace.dependencies]
 tiktoken = { version = "5.3.0" }
-polars = { version="0.55.2", features=["default", "lazy", "partition_by"] }
-polars-io = { version="0.55.2", features=["csv"] }
+polars = { version = "0.55.2", features = [
+  "default",
+  "lazy",
+  "dtype-categorical",
+] }
+polars-io = { version = "0.55.2", features = ["csv"] }
 thiserror = { version = "2.0.21" }
-burn = { version = "0.22.1", features = ["std", "store", "train", "autodiff", "optim"] }
+burn = { version = "0.22.1", features = [
+  "std",
+  "store",
+  "train",
+  "autodiff",
+  "optim",
+] }
