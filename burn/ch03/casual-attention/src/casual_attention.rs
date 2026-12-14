@@ -1,14 +1,15 @@
-use burn::{Tensor, nn::{Dropout, DropoutConfig, Linear, LinearConfig}, prelude::Backend, tensor::{Float, activation::softmax}};
+use burn::prelude::*;
+use burn::{Tensor, nn::{Dropout, DropoutConfig, Linear, LinearConfig}, tensor::{Float, activation::softmax}};
 
-pub struct CasualAttention<B: Backend> {
-    w_query: Linear<B>,
-    w_key: Linear<B>,
-    w_value: Linear<B>,
+pub struct CasualAttention {
+    w_query: Linear,
+    w_key: Linear,
+    w_value: Linear,
     dropout: Dropout,
 }
 
-impl<B: Backend> CasualAttention<B> {
-    pub fn new(d_in: usize, d_out: usize, dropout_rate: f64, qkv_bias: bool, device: &B::Device) -> Self {
+impl CasualAttention {
+    pub fn new(d_in: usize, d_out: usize, dropout_rate: f64, qkv_bias: bool, device: &Device) -> Self {
         let linear_config = LinearConfig::new(d_in, d_out).with_bias(qkv_bias);
         let w_query = linear_config.clone().init(device);
         let w_key = linear_config.clone().init(device);
@@ -24,7 +25,7 @@ impl<B: Backend> CasualAttention<B> {
         }
     }
 
-    pub fn forward(&self, input: Tensor<B, 2, Float>) -> Tensor<B, 2, Float> {
+    pub fn forward(&self, input: Tensor<2, Float>) -> Tensor<2, Float> {
         let query = self.w_query.forward(input.clone());
         let key = self.w_key.forward(input.clone());
         let attn_scores = query.clone().matmul(key.clone().transpose());

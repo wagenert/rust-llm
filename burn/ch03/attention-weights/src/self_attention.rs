@@ -1,13 +1,14 @@
-use burn::{Tensor, nn::{Linear, LinearConfig}, prelude::Backend, tensor::{Float, activation::softmax}};
+use burn::prelude::*;
+use burn::{Tensor, nn::{Linear, LinearConfig}, tensor::{Float, activation::softmax}};
 
-pub struct SelfAttention<B: Backend> {
-    w_query: Linear<B>,
-    w_key: Linear<B>,
-    w_value: Linear<B>,
+pub struct SelfAttention {
+    w_query: Linear,
+    w_key: Linear,
+    w_value: Linear,
 }
 
-impl<B: Backend> SelfAttention<B> {
-    pub fn new(d_in: usize, d_out: usize, qkv_bias: bool, device: &B::Device) -> Self {
+impl SelfAttention {
+    pub fn new(d_in: usize, d_out: usize, qkv_bias: bool, device: &Device) -> Self {
         let linear_config = LinearConfig::new(d_in, d_out).with_bias(qkv_bias);
         let w_query = linear_config.clone().init(device);
         let w_key = linear_config.clone().init(device);
@@ -20,7 +21,7 @@ impl<B: Backend> SelfAttention<B> {
         }
     }
 
-    pub fn forward(&self, input: Tensor<B, 2, Float>) -> Tensor<B, 2, Float> {
+    pub fn forward(&self, input: Tensor<2, Float>) -> Tensor<2, Float> {
         let query = self.w_query.forward(input.clone());
         let key = self.w_key.forward(input.clone());
         let value = self.w_value.forward(input.clone());

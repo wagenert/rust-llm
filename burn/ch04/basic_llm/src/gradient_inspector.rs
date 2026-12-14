@@ -4,28 +4,28 @@ pub struct GradientInspector<'a> {
     pub grad_params: &'a GradientsParams,
 }
 
-impl<B: Backend> burn::module::ModuleVisitor<B> for GradientInspector<'_> {
-    fn visit_float<const D: usize>(&mut self, param: &Param<Tensor<B, D>>) {
+impl burn::module::ModuleVisitor for GradientInspector<'_> {
+    fn visit_float<const D: usize>(&mut self, param: &Param<Tensor<D>>) {
         println!("Visiting parameter: {:?}", param);
-        if let Some(grad) = self.grad_params.get::<B, D>(param.id) {
+        if let Some(grad) = self.grad_params.get::<D>(param.id) {
             println!("Gradient for {}: {:?}", param.id, grad);
         } else {
             println!("No gradient found for {}", param.id);
         }
     }
 
-    fn visit_int<const D: usize>(&mut self, param: &Param<Tensor<B, D, Int>>) {
+    fn visit_int<const D: usize>(&mut self, param: &Param<Tensor<D, Int>>) {
         println!("Visiting parameter: {:?}", param);
-        if let Some(grad) = self.grad_params.get::<B, D>(param.id) {
+        if let Some(grad) = self.grad_params.get::<D>(param.id) {
             println!("Gradient for {}: {:?}", param.id, grad);
         } else {
             println!("No gradient found for {}", param.id);
         }
     }
 
-    fn visit_bool<const D: usize>(&mut self, param: &Param<Tensor<B, D, Bool>>) {
+    fn visit_bool<const D: usize>(&mut self, param: &Param<Tensor<D, Bool>>) {
         println!("Visiting parameter: {:?}", param);
-        if let Some(grad) = self.grad_params.get::<B, D>(param.id) {
+        if let Some(grad) = self.grad_params.get::<D>(param.id) {
             println!("Gradient for {}: {:?}", param.id, grad);
         } else {
             println!("No gradient found for {}", param.id);

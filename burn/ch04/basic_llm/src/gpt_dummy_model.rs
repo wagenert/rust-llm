@@ -6,41 +6,39 @@ use burn::{
 use llm_helpers::gpt_config::GptConfig124M;
 
 #[derive(Module, Debug)]
-struct DummyGptBlock<B: Backend> {
+struct DummyGptBlock {
     eps: f64,
-    _phantom: std::marker::PhantomData<B>,
 }
 
-impl<B: Backend> DummyGptBlock<B> {
+impl DummyGptBlock {
     pub fn new(_cfg: &GptConfig124M, eps: f64) -> Self {
         Self {
             eps,
-            _phantom: std::marker::PhantomData,
         }
     }
 
-    pub fn forward(&self, input: Tensor<B, 3>) -> Tensor<B, 3> {
+    pub fn forward(&self, input: Tensor<3>) -> Tensor<3> {
         input
     }
 }
 
 #[derive(Module, Debug)]
-pub struct GptDummyModel<B: Backend> {
-    tok_emb: Embedding<B>,
-    pos_emb: Embedding<B>,
+pub struct GptDummyModel {
+    tok_emb: Embedding,
+    pos_emb: Embedding,
     drop_emb: Dropout,
-    trf_blocks: Vec<DummyGptBlock<B>>,
-    norm: LayerNorm<B>,
-    out_head: Linear<B>,
+    trf_blocks: Vec<DummyGptBlock>,
+    norm: LayerNorm,
+    out_head: Linear,
 }
 
-impl<B: Backend> GptDummyModel<B> {
-    pub fn new(model_config: &GptConfig124M, device: B::Device) -> Self {
+impl GptDummyModel {
+    pub fn new(model_config: &GptConfig124M, device: Device) -> Self {
         let tok_emb = EmbeddingConfig::new(model_config.vocab_size, model_config.emb_dim).init(&device);
         let pos_emb = EmbeddingConfig::new(model_config.context_length, model_config.emb_dim).init(&device);
         let drop_emb = DropoutConfig::new(model_config.drop_rate).init();
         let trf_blocks = (0..model_config.n_layers)
-            .map(|_| DummyGptBlock::<B>::new(model_config, 1e-5))
+            .map(|_| DummyGptBlock::new(model_config, 1e-5))
             .collect();
         let norm = LayerNormConfig::new(model_config.emb_dim).init(&device);
         let out_head = LinearConfig::new(model_config.emb_dim, model_config.vocab_size).init(&device);
@@ -55,12 +53,12 @@ impl<B: Backend> GptDummyModel<B> {
         }
     }
 
-    pub fn forward(&self, input: Tensor<B, 2, Int>) -> Tensor<B, 3> {
+    pub fn forward(&self, input: Tensor<2, Int>) -> Tensor<3> {
         let [_batch_size, seq_len] = input.shape()[..2].try_into().unwrap();
         let tok_emb = self.tok_emb.forward(input.clone());
-        let pos_ids = Tensor::<B, 1, Int>::from_data(Vec::from_iter(0..seq_len as i64).as_slice(), &input.device())
+        let pos_ids = Tensor::<1, Int>::from_data(Vec::from_iter(0..seq_len as i64).as_slice(), &input.device())
             .unsqueeze::<2>();
-        let pos_emb: Tensor<B, 3> = self.pos_emb.forward(pos_ids);
+        let pos_emb: Tensor<3> = self.pos_emb.forward(pos_ids);
 
         let mut x = tok_emb + pos_emb;
         x = self.drop_emb.forward(x);
