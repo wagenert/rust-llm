@@ -3,30 +3,54 @@ use std::fs::File;
 use polars::prelude::*;
 
 struct BalancedDataSet {
-    dfs: Vec<DataFrame>,
+    df: DataFrame,
+    category_column: String,
 }
 
 impl BalancedDataSet {
-    pub fn create(df: DataFrame, column: &str) -> PolarsResult<Self> {
-        let dfs = df.partition_by([column], true)?;
-        Ok(Self { dfs })
+    pub fn new(df: DataFrame, category_column: &str) -> Self {
+        let cats = Categories::global();
+        let df = df
+            .lazy()
+            .with_columns(vec![
+                col(category_column)
+                    .cast(DataType::Categorical(cats.clone(), cats.mapping()))
+                    .alias(category_column),
+            ])
+            .collect()
+            .unwrap();
+        Self {
+            df,
+            category_column: category_column.to_string(),
+        }
     }
 
-    fn get_balanced_sample(&self) -> Result<Vec<DataFrame>, PolarsError> {
-        if let Some(min_height) = self.dfs.iter().map(|df| df.height()).min() {
-            let mut balanced_dataset = Vec::with_capacity(self.dfs.len());
-            for df in self.dfs.clone() {
-                if df.height() == min_height {
-                    balanced_dataset.push(df);
-                    continue;
-                }
-                let pruned_df = df.sample_n_literal(min_height, false, Some(true), Some(123))?;
-                balanced_dataset.push(pruned_df);
-            }
-            Ok(balanced_dataset)
-        } else {
-            Err(PolarsError::NoData("No data in dataset".into()))
-        }
+    fn get_balanced_sample(&self) -> Result<DataFrame, PolarsError> {
+        let min_count = self
+            .df
+            .clone()
+            .lazy()
+            .group_by([col(&self.category_column)])
+            .agg([len().alias("count")])
+            .select([col("count").min()])
+            .collect()?
+            .column("count")?
+            .u32()?
+            .min()
+            .unwrap_or(0);
+
+        let df_undersampled = self
+            .df
+            .clone()
+            .lazy()
+            .filter(
+                int_range(lit(0), len(), 1, DataType::UInt32)
+                    .shuffle(Some(42))
+                    .over([col(&self.category_column)])?
+                    .lt(lit(min_count)),
+            )
+            .collect()?;
+        Ok(df_undersampled)
     }
 }
 
@@ -48,15 +72,11 @@ fn main() -> PolarsResult<()> {
     println!("Successfully loaded dataset");
     let column_names: Vec<&str> = df.columns().iter().map(|col| col.name().as_str()).collect();
     println!("Column names {:?}", column_names);
-    let balanced_dataset = BalancedDataSet::create(df, COLUMN_NAME)?;
-    let balanced_sample = balanced_dataset.get_balanced_sample()?;
-    for mut sample in balanced_sample {
-        let column = sample.column(COLUMN_NAME)?;
-        let value = column.get(0)?;
-        let path = format!("data/ch06/{}.csv", value);
-        let file = File::create(path)?;
-        let mut csv_writer = CsvWriter::new(file);
-        csv_writer.finish(&mut sample)?;
-    }
+    let balanced_dataset = BalancedDataSet::new(df, COLUMN_NAME);
+    let mut balanced_sample = balanced_dataset.get_balanced_sample()?;
+    let path = "data/ch06/sample.csv";
+    let file = File::create(path)?;
+    let mut csv_writer = CsvWriter::new(file);
+    csv_writer.finish(&mut balanced_sample)?;
     Ok(())
 }
