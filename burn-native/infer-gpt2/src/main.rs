@@ -2,7 +2,6 @@ use burn::{backend::Wgpu, prelude::*, record::CompactRecorder, tensor::backend::
 use gpt_helpers::{Gpt2Model, Gpt2ModelConfig, generate_text_simple};
 use infer_gpt2::text_token_converter;
 
-type B = Wgpu<f32, i32>;
 
 const MODEL_PATH: &str = "artifacts-stored/model.mpk";
 fn main() {

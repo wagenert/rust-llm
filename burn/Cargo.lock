@@ -6088,6 +6088,8 @@ dependencies = [
  "polars-error",
  "polars-schema",
  "polars-utils",
+ "rand 0.10.4",
+ "rand_distr",
  "rayon",
  "regex",
  "regex-syntax",
