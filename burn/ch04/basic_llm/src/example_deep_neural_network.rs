@@ -3,14 +3,14 @@ use burn::nn::{Gelu, Linear, LinearConfig};
 use burn::prelude::*;
 
 #[derive(Module, Debug)]
-struct ExampleNeuralNetworkLayer<B: Backend> {
-    linear1: Linear<B>,
-    linear2: Linear<B>,
+struct ExampleNeuralNetworkLayer {
+    linear1: Linear,
+    linear2: Linear,
     activation: Gelu,
 }
 
-impl<B: Backend> ExampleNeuralNetworkLayer<B> {
-    pub fn new(layer_size1: usize, layer_size2: usize, device: &B::Device) -> Self {
+impl ExampleNeuralNetworkLayer {
+    pub fn new(layer_size1: usize, layer_size2: usize, device: &Device) -> Self {
         let linear1 = LinearConfig::new(layer_size1, layer_size2).init(device);
         let linear2 = LinearConfig::new(layer_size2, layer_size1).init(device);
         let activation = Gelu::new();
@@ -21,25 +21,25 @@ impl<B: Backend> ExampleNeuralNetworkLayer<B> {
         }
     }
 
-    fn forward(&self, input: burn::Tensor<B, 2>) -> burn::Tensor<B, 2> {
+    fn forward(&self, input: burn::Tensor<2>) -> burn::Tensor<2> {
         let x = self.linear1.forward(input);
         let x = self.activation.forward(x);
         self.linear2.forward(x)
     }
 
-    pub fn get_device(&self) -> B::Device {
+    pub fn get_device(&self) -> Device {
         self.linear1.devices()[0].clone()
     }
 }
 
 #[derive(Module, Debug)]
-pub struct ExampleDeepNeuralNetwork<B: Backend> {
+pub struct ExampleDeepNeuralNetwork {
     use_shortcut: bool,
-    layers: Vec<ExampleNeuralNetworkLayer<B>>,
+    layers: Vec<ExampleNeuralNetworkLayer>,
 }
 
-impl<B: Backend> ExampleDeepNeuralNetwork<B> {
-    pub fn new(layer_sizes: &[usize], use_shortcut: bool, device: &B::Device) -> Self {
+impl ExampleDeepNeuralNetwork {
+    pub fn new(layer_sizes: &[usize], use_shortcut: bool, device: &Device) -> Self {
         let mut layers = Vec::new();
         for i in 1..layer_sizes.len() {
             layers.push(ExampleNeuralNetworkLayer::new(
@@ -54,7 +54,7 @@ impl<B: Backend> ExampleDeepNeuralNetwork<B> {
         }
     }
 
-    pub fn forward(&self, input: burn::Tensor<B, 2>) -> burn::Tensor<B, 2> {
+    pub fn forward(&self, input: burn::Tensor<2>) -> burn::Tensor<2> {
         let mut x = input;
         for layer in &self.layers {
             let layer_output = layer.forward(x.clone());
@@ -67,7 +67,7 @@ impl<B: Backend> ExampleDeepNeuralNetwork<B> {
         x
     }
 
-    pub fn get_device(&self) -> B::Device {
+    pub fn get_device(&self) -> Device {
         self.layers[0].get_device()
     }
 }

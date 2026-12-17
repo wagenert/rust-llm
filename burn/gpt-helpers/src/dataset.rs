@@ -1,9 +1,16 @@
 use std::ops::Index;
 
 use burn::{
-    data::{dataloader::batcher::Batcher, dataset::Dataset},
-    prelude::*,
+    data::{dataloader::batcher::Batcher, dataset::{Dataset, DatasetError}}, prelude::*,
 };
+
+use thiserror::Error;
+
+#[derive(Debug, Error)]
+enum NativeGptDatasetError {
+    #[error("index out of bounds")]
+    IndexOutOfBounds
+}
 
 #[derive(Clone, Debug)]
 pub struct NativeGptItem {
@@ -66,19 +73,19 @@ impl Dataset<NativeGptItem> for NativeGptDataset {
         self.items.len()
     }
 
-    fn get(&self, index: usize) -> Option<NativeGptItem> {
+    fn get(&self, index: usize) -> Result<NativeGptItem, DatasetError> {
         if index < self.len() {
-            Some(self.items[index].clone())
+            Ok(self.items[index].clone())
         } else {
-            None
+            Err(DatasetError::new(NativeGptDatasetError::IndexOutOfBounds))
         }
     }
 }
 
 #[derive(Clone, Debug)]
-pub struct NativeGptBatch<B: Backend> {
-    pub input_ids: Tensor<B, 2, Int>,
-    pub target_ids: Tensor<B, 2, Int>,
+pub struct NativeGptBatch {
+    pub input_ids: Tensor<2, Int>,
+    pub target_ids: Tensor<2, Int>,
 }
 
 #[derive(Config, Default, Debug)]
@@ -87,20 +94,20 @@ pub struct NativeGptDataBatcher {
     max_length: usize,
 }
 
-impl<B: Backend> Batcher<B, NativeGptItem, NativeGptBatch<B>> for NativeGptDataBatcher {
-    fn batch(&self, items: Vec<NativeGptItem>, device: &B::Device) -> NativeGptBatch<B> {
-        let input_ids: Vec<Tensor<B, 2, Int>> = items
+impl Batcher< NativeGptItem, NativeGptBatch> for NativeGptDataBatcher {
+    fn batch(&self, items: Vec<NativeGptItem>, device: &Device) -> NativeGptBatch {
+        let input_ids: Vec<Tensor<2, Int>> = items
             .iter()
             .map(|item| &item.input_ids)
-            .map(|inputs| TensorData::from(&inputs[..]).convert::<B::IntElem>())
-            .map(|data| Tensor::<B, 1, Int>::from_data(data, device))
+            .map(|inputs| TensorData::from(&inputs[..]).convert::<i32>())
+            .map(|data| Tensor::<1, Int>::from_data(data, device))
             .map(|tensor| tensor.unsqueeze())
             .collect();
-        let target_ids: Vec<Tensor<B, 2, Int>> = items
+        let target_ids: Vec<Tensor<2, Int>> = items
             .iter()
             .map(|item| &item.target_ids)
-            .map(|targets| TensorData::from(&targets[..]).convert::<B::IntElem>())
-            .map(|data| Tensor::<B, 1, Int>::from_data(data, device))
+            .map(|targets| TensorData::from(&targets[..]).convert::<i32>())
+            .map(|data| Tensor::<1, Int>::from_data(data, device))
             .map(|tensor| tensor.unsqueeze())
             .collect();
 

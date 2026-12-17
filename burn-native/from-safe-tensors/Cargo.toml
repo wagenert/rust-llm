@@ -4,8 +4,12 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-burn = { version = "0.21.0", features = ["std", "wgpu", "accelerate"] }
 memmap2 = "0.9.11"
 safetensors = "0.8.0"
 gpt-helpers = { path = "../gpt-helpers" }
 anyhow = "1.0.104"
+
+[target.aarch64-apple-darwin.dependencies]
+burn = { workspace = true, features = ["wgpu", "metal"]}
+[target.x86_64-unknown-linux-gnu.dependencies]
+burn = { workspace = true, features = ["flex", "rayon", "simd", "x86-v4"]}

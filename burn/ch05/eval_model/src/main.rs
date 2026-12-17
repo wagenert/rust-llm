@@ -1,22 +1,16 @@
-use burn::backend::autodiff::Autodiff;
-use burn::backend::flex::Flex;
-use burn::module::AutodiffModule;
 use burn::prelude::*;
-use burn::tensor::backend::BackendTypes;
 use burn_helpers::GptConfig;
 use burn_helpers::GptModel;
 
 use eval_model::TextTokenConverter;
 
-type B = Flex<f32, i32>;
-type OptimizerBackend = Autodiff<B>;
 
 fn generate_text_simple(
-    model: &GptModel<B>,
-    idx: Tensor<B, 2, Int>,
+    model: &GptModel,
+    idx: Tensor<2, Int>,
     max_new_tokens: usize,
     context_size: u32,
-) -> Tensor<B, 2, Int> {
+) -> Tensor<2, Int> {
     let mut idx = idx.clone();
     for _ in 0..max_new_tokens {
         let idx_cond = idx.clone().slice(s![.., (-(context_size as i32))..-1]);
@@ -31,10 +25,10 @@ fn generate_text_simple(
 
 fn main() {
     let tokenizer = TextTokenConverter::new("gpt2");
-    let device = <OptimizerBackend as BackendTypes>::Device::default();
-    OptimizerBackend::seed(&device, 123);
+    let device = Device::default();
+    device.seed(123);
     let config = GptConfig::new();
-    let model = config.init::<OptimizerBackend>(&device);
+    let model = config.init(&device);
     let eval_model = model.valid();
     let start_context = "Every effort moves you";
     let token_ids = generate_text_simple(

@@ -5,23 +5,23 @@ use llm_helpers::gpt_config::GptConfig124M;
 use llm_helpers::transformer_block::TransformerBlock;
 
 #[derive(Module, Debug)]
-pub struct GptModel<B: Backend> {
-    tok_emb: Embedding<B>,
-    pos_emb: Embedding<B>,
+pub struct GptModel {
+    tok_emb: Embedding,
+    pos_emb: Embedding,
     dropout: Dropout,
-    transformer_block: Vec<TransformerBlock<B>>,
-    final_norm: LayerNorm<B>,
-    out_head: Linear<B>,
+    transformer_block: Vec<TransformerBlock>,
+    final_norm: LayerNorm,
+    out_head: Linear,
 }
 
-impl<B: Backend> GptModel<B> {
-    pub fn new(cfg: &GptConfig124M, device: B::Device) -> Self {
+impl GptModel {
+    pub fn new(cfg: &GptConfig124M, device: Device) -> Self {
         let tok_emb = EmbeddingConfig::new(cfg.vocab_size, cfg.emb_dim).init(&device);
         let pos_emb = EmbeddingConfig::new(cfg.context_length, cfg.emb_dim).init(&device);
         let dropout = DropoutConfig::new(cfg.drop_rate).init();
-        let mut transformer_block = Vec::<TransformerBlock<B>>::with_capacity(cfg.n_layers);
+        let mut transformer_block = Vec::<TransformerBlock>::with_capacity(cfg.n_layers);
         for _ in 0..cfg.n_layers {
-            transformer_block.push(TransformerBlock::new(&cfg, device.clone()))
+            transformer_block.push(TransformerBlock::new(cfg, device.clone()))
         }
         let final_norm = LayerNormConfig::new(cfg.emb_dim).init(&device);
         let out_head = LinearConfig::new(cfg.emb_dim, cfg.vocab_size).init(&device);
@@ -35,7 +35,7 @@ impl<B: Backend> GptModel<B> {
         }
     }
 
-    pub fn forward(&self, input: Tensor<B, 2, Int>) -> Tensor<B, 3> {
+    pub fn forward(&self, input: Tensor<2, Int>) -> Tensor<3> {
         // Implement the forward pass of the model
         // For example, process the input and return the output
         let input_shape = input.shape();
@@ -43,7 +43,7 @@ impl<B: Backend> GptModel<B> {
         let seq_length = input_shape[1];
         let tok_embeds = self.tok_emb.forward(input.clone());
         let pos_input =
-            Tensor::<B, 1, Int>::from_data(Vec::from_iter(0..seq_length).as_slice(), &input.device()).unsqueeze();
+            Tensor::<1, Int>::from_data(Vec::from_iter(0..seq_length).as_slice(), &input.device()).unsqueeze();
         let pos_embeds = self.pos_emb.forward(pos_input);
         let x = tok_embeds + pos_embeds;
         let x = self.dropout.forward(x);
