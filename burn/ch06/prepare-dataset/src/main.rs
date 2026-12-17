@@ -23,14 +23,22 @@ fn main() -> PolarsResult<()> {
     let column_names: Vec<&str> = df.columns().iter().map(|col| col.name().as_str()).collect();
     println!("Column names {:?}", column_names);
     let balanced_dataset = BalancedDataset::create(df, COLUMN_NAME)?;
-    let balanced_sample = balanced_dataset.get_balanced_sample()?;
-    for mut sample in balanced_sample.partition_by([COLUMN_NAME], true)? {
-        let column = sample.column(COLUMN_NAME)?;
-        let value = column.get(0)?;
-        let path = format!("data/ch06/{}.csv", value);
-        let file = File::create(path)?;
-        let mut csv_writer = CsvWriter::new(file);
-        csv_writer.finish(&mut sample)?;
-    }
+    let mut balanced_sample = balanced_dataset.get_balanced_sample()?;
+    println!("{}", balanced_sample);
+    let file = File::create("data/ch06/sample.csv")?;
+    let mut csv_writer = CsvWriter::new(file);
+    csv_writer.finish(&mut balanced_sample)?;
+    let count_df = balanced_sample
+        .clone()
+        .lazy()
+        .group_by([col("label")])
+        .agg([col("*").count()])
+        .collect()?;
+    println!("{}", count_df);
+    let labelled_df = balanced_sample
+        .lazy()
+        .with_column(col("label").to_physical().alias("physical"))
+        .collect()?;
+    println!("{}", labelled_df);
     Ok(())
 }
