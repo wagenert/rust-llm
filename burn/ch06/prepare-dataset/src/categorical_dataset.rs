@@ -1,18 +1,17 @@
 use polars::prelude::*;
 
-pub struct BalancedDataset {
+pub struct CategoricalDataset {
     df: DataFrame,
     category_column: String,
 }
 
-impl BalancedDataset {
+impl CategoricalDataset {
     pub fn create(df: DataFrame, category_column: &str) -> Result<Self, PolarsError> {
         let cats = Categories::global();
         let df = df
             .lazy()
-            .with_columns([col(category_column)
-                .cast(DataType::Categorical(cats.clone(), cats.mapping()))
-                .alias("label")])
+            .with_column(col(category_column).cast(DataType::Categorical(cats.clone(), cats.mapping())))
+            .with_column(col(category_column).to_physical().alias("label"))
             .collect()?;
         Ok(Self {
             df,

@@ -2,7 +2,7 @@ use std::fs::File;
 
 use polars::prelude::*;
 
-use prepare_dataset::BalancedDataset;
+use prepare_dataset::CategoricalDataset;
 
 fn load_csv_dataframe_from_file(path: &str, read_options: CsvReadOptions) -> Result<DataFrame, PolarsError> {
     read_options.try_into_reader_with_file_path(Some(path.into()))?.finish()
@@ -22,23 +22,10 @@ fn main() -> PolarsResult<()> {
     println!("Successfully loaded dataset");
     let column_names: Vec<&str> = df.columns().iter().map(|col| col.name().as_str()).collect();
     println!("Column names {:?}", column_names);
-    let balanced_dataset = BalancedDataset::create(df, COLUMN_NAME)?;
-    let mut balanced_sample = balanced_dataset.get_balanced_sample()?;
-    println!("{}", balanced_sample);
+    let balanced_dataset = CategoricalDataset::create(df, COLUMN_NAME)?;
+    let mut balanced_sample = balanced_dataset.get_balanced_sample()?.drop("label")?;
     let file = File::create("data/ch06/sample.csv")?;
     let mut csv_writer = CsvWriter::new(file);
     csv_writer.finish(&mut balanced_sample)?;
-    let count_df = balanced_sample
-        .clone()
-        .lazy()
-        .group_by([col("label")])
-        .agg([col("*").count()])
-        .collect()?;
-    println!("{}", count_df);
-    let labelled_df = balanced_sample
-        .lazy()
-        .with_column(col("label").to_physical().alias("physical"))
-        .collect()?;
-    println!("{}", labelled_df);
     Ok(())
 }

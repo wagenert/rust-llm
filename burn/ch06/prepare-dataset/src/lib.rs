@@ -1,3 +1,3 @@
-mod balanced_dataset;
+mod categorical_dataset;
 
-pub use balanced_dataset::BalancedDataset;
+pub use categorical_dataset::CategoricalDataset;
