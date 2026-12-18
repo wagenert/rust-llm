@@ -19,7 +19,7 @@ members = [
   "ch05/train-helpers",
   "ch05/optimize-llm",
   "ch06/prepare-dataset",
-  "gpt-helpers",
+  "gpt-helpers", "ch06/tokenize-dataset",
 ]
 
 [profile.dev]
@@ -28,11 +28,12 @@ opt-level = 1
 [workspace.dependencies]
 tiktoken = { version = "5.3.0" }
 polars = { version = "0.55.2", features = [
-  "default",
   "lazy",
-  "dtype-categorical",
+  "random",
+  "range",
+  "timezones",
+  "dtype-full",
 ] }
-polars-io = { version = "0.55.2", features = ["csv"] }
 thiserror = { version = "2.0.21" }
 burn = { version = "0.22.1", features = [
   "std",

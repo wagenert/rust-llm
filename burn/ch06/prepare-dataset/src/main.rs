@@ -2,6 +2,8 @@ use std::fs::File;
 
 use polars::prelude::*;
 
+use prepare_dataset::CategoricalDataset;
+
 fn load_csv_dataframe_from_file(path: &str, read_options: CsvReadOptions) -> Result<DataFrame, PolarsError> {
     read_options.try_into_reader_with_file_path(Some(path.into()))?.finish()
 }
@@ -20,15 +22,10 @@ fn main() -> PolarsResult<()> {
     println!("Successfully loaded dataset");
     let column_names: Vec<&str> = df.columns().iter().map(|col| col.name().as_str()).collect();
     println!("Column names {:?}", column_names);
-    let balanced_dataset = BalancedDataSet::create(df, COLUMN_NAME)?;
-    let balanced_sample = balanced_dataset.get_balanced_sample()?;
-    for mut sample in balanced_sample {
-        let column = sample.column(COLUMN_NAME)?;
-        let value = column.get(0)?;
-        let path = format!("data/ch06/{}.csv", value);
-        let file = File::create(path)?;
-        let mut csv_writer = CsvWriter::new(file);
-        csv_writer.finish(&mut sample)?;
-    }
+    let balanced_dataset = CategoricalDataset::create(df, COLUMN_NAME)?;
+    let mut balanced_sample = balanced_dataset.get_balanced_sample()?.drop("label")?;
+    let file = File::create("data/ch06/sample.csv")?;
+    let mut csv_writer = CsvWriter::new(file);
+    csv_writer.finish(&mut balanced_sample)?;
     Ok(())
 }

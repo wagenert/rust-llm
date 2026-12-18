@@ -1,18 +1,17 @@
 use polars::prelude::*;
 
-pub struct BalancedDataset {
+pub struct CategoricalDataset {
     df: DataFrame,
     category_column: String,
 }
 
-impl BalancedDataset {
+impl CategoricalDataset {
     pub fn create(df: DataFrame, category_column: &str) -> Result<Self, PolarsError> {
         let cats = Categories::global();
         let df = df
             .lazy()
-            .with_columns([col(category_column)
-                .cast(DataType::Categorical(cats.clone(), cats.mapping()))
-                .alias("label")])
+            .with_column(col(category_column).cast(DataType::Categorical(cats.clone(), cats.mapping())))
+            .with_column(col(category_column).to_physical().alias("label"))
             .collect()?;
         Ok(Self {
             df,
@@ -31,17 +30,13 @@ impl BalancedDataset {
             .min()
     }
 
-    fn get_balanced_sample(&self) -> Result<DataFrame, PolarsError> {
+    pub fn get_balanced_sample(&self) -> Result<DataFrame, PolarsError> {
         let min_count = self
             .count_per_category()
-            .first()
             .collect()?
+            .column("count")?
+            .u32()?
             .get(0)
-            .unwrap()
-            .get(0)
-            .unwrap()
-            .into_static()
-            .as_u32()
             .unwrap();
 
         let balanced_dataset = self
@@ -49,7 +44,14 @@ impl BalancedDataset {
             .clone()
             .lazy()
             .group_by([col(&self.category_column)])
-            .agg([col("*").sample_n(min_count, true, false)])
+            .agg([col("*").sample_n(min_count.into(), true, Some(false), None)])
+            .explode(
+                all().exclude_cols([&self.category_column]),
+                ExplodeOptions {
+                    empty_as_null: true,
+                    keep_nulls: true,
+                },
+            )
             .collect()?;
         Ok(balanced_dataset)
     }
