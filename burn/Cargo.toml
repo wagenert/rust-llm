@@ -19,7 +19,7 @@ members = [
   "ch05/train-helpers",
   "ch05/optimize-llm",
   "ch06/prepare-dataset",
-  "gpt-helpers",
+  "gpt-helpers", "ch06/tokenize-dataset",
 ]
 
 [profile.dev]
