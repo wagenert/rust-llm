@@ -16,6 +16,14 @@ fn main() -> PolarsResult<()> {
         .with_parse_options(parse_options);
     let mut df = load_csv_dataframe_from_file(FILENAME, read_options)?;
     df.set_column_names(&["category", "content"])?;
-    println!("{}", df);
+    let tokenizer = tiktoken::get_encoding("gpt-2").unwrap();
+    let padding_enc = tokenizer.encode("<|endoftext|>");
+    let padding_value = if padding_enc.len() == 1 {
+        padding_enc.get(0).unwrap()
+    } else {
+        panic!("Padding token must be a single token");
+    };
+    let tokenized_df = TokenizedDataset::build(df, tokenizer, "category", "content", Some(*padding_value), None)?;
+    println!("{:?}", tokenized_df);
     Ok(())
 }

@@ -1,6 +1,7 @@
 use polars::prelude::*;
 use tiktoken::CoreBpe;
 
+#[derive(Debug)]
 pub struct TokenizedDataset {
     df: DataFrame,
 }
@@ -38,27 +39,32 @@ impl TokenizedDataset {
             } else {
                 max_len
             };
-            let encoded_content = encoded_content.iter().map(|enc_val| match enc_val {
-                Some(encoded_vec) => {
-                    if encoded_vec.len() < truncation_length {
-                        let padded_vec = encoded_vec.append([padding_char; truncation_length - encoded_vec.len()]);
-                        return Some(padded_vec);
-                    }
-                    if encoded_vec.len() > truncation_length {
-                        return Some(encoded_vec[0..truncation_length]);
-                    }
-                    return Some(encoded_vec[..]);
-                }
-                None => Some(vec![padding_char; truncation_length].to_vec()),
-            });
+            encoded_content = encoded_content
+                .iter()
+                .map(|enc_val| {
+                    let truncated_value = match enc_val.clone() {
+                        Some(mut encoded_vec) => {
+                            if encoded_vec.len() < truncation_length {
+                                let mut padding = vec![padding_char; truncation_length - encoded_vec.len()];
+                                encoded_vec.append(&mut padding);
+                                Some(encoded_vec)
+                            } else if encoded_vec.len() > truncation_length {
+                                return Some(encoded_vec[0..truncation_length].to_vec());
+                            } else {
+                                Some(encoded_vec[..].to_vec())
+                            }
+                        }
+                        None => Some(vec![padding_char; truncation_length]),
+                    };
+                    truncated_value
+                })
+                .collect();
         }
 
-        for text in content.iter() {
+        for text in encoded_content.iter() {
             match text {
                 Some(text) => {
-                    let encoded_text = tokenizer.encode(text);
-                    max_len = usize::max(max_len, encoded_text.len());
-                    tokens.append_slice(&encoded_text);
+                    tokens.append_slice(&text);
                 }
                 None => tokens.append_null(),
             }
