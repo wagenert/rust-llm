@@ -9,6 +9,7 @@ fn load_csv_dataframe_from_file(path: &str, read_options: CsvReadOptions) -> Res
 }
 
 const COLUMN_NAME: &str = "category";
+const OUTPUT_FILENAME: &str = "data/ch06/sample.csv";
 fn main() -> PolarsResult<()> {
     let path = "data/ch06/sms+spam+collection/SMSSpamCollection";
     let parse_options = CsvParseOptions::default()
@@ -24,8 +25,8 @@ fn main() -> PolarsResult<()> {
     println!("Column names {:?}", column_names);
     let balanced_dataset = CategoricalDataset::create(df, COLUMN_NAME)?;
     let mut balanced_sample = balanced_dataset.get_balanced_sample()?.drop("label")?;
-    let file = File::create("data/ch06/sample.csv")?;
-    let mut csv_writer = CsvWriter::new(file);
+    let file = File::create(OUTPUT_FILENAME)?;
+    let mut csv_writer = CsvWriter::new(file).include_header(true).with_separator('|' as u8);
     csv_writer.finish(&mut balanced_sample)?;
     Ok(())
 }

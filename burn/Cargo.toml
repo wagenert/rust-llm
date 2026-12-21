@@ -19,7 +19,9 @@ members = [
   "ch05/train-helpers",
   "ch05/optimize-llm",
   "ch06/prepare-dataset",
-  "gpt-helpers", "ch06/tokenize-dataset",
+  "gpt-helpers",
+  "ch06/tokenize-dataset",
+  "ch06/database_helpers",
 ]
 
 [profile.dev]
@@ -42,3 +44,4 @@ burn = { version = "0.22.1", features = [
   "autodiff",
   "optim",
 ] }
+systemstat = "=0.2.7"
