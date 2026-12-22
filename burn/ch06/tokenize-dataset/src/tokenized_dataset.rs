@@ -41,33 +41,55 @@ impl TokenizedDataset {
             }
         }
 
-        if let Some(padding_char) = padding_value {
-            let truncation_length = if let Some(truncate_encoding) = truncate_encoding {
-                truncate_encoding
-            } else {
-                max_len
-            };
-            encoded_content = encoded_content
+        let encoded_content = match (truncate_encoding, padding_value) {
+            (None, None) => encoded_content,
+            (Some(truncate_length), None) => encoded_content
                 .iter()
-                .map(|enc_val| {
-                    let truncated_value = match enc_val.clone() {
-                        Some(mut encoded_vec) => {
-                            if encoded_vec.len() < truncation_length {
-                                let mut padding = vec![padding_char; truncation_length - encoded_vec.len()];
-                                encoded_vec.append(&mut padding);
-                                Some(encoded_vec)
-                            } else if encoded_vec.len() > truncation_length {
-                                return Some(encoded_vec[0..truncation_length].to_vec());
-                            } else {
-                                Some(encoded_vec[..].to_vec())
-                            }
+                .map(|row_opt| {
+                    if let Some(row) = row_opt {
+                        if row.len() > truncate_length {
+                            Some(row[0..truncate_length].to_vec())
+                        } else {
+                            Some(row.to_vec())
                         }
-                        None => Some(vec![padding_char; truncation_length]),
-                    };
-                    truncated_value
+                    } else {
+                        None
+                    }
                 })
-                .collect();
-        }
+                .collect(),
+            (None, Some(padding_token)) => encoded_content
+                .iter_mut()
+                .map(|row_opt| {
+                    if let Some(row) = row_opt {
+                        if row.len() < max_len {
+                            let mut padding = vec![padding_token; max_len - row.len()];
+                            row.append(&mut padding);
+                            Some(row.to_vec())
+                        } else {
+                            Some(row.to_vec())
+                        }
+                    } else {
+                        Some(vec![padding_token; max_len])
+                    }
+                })
+                .collect(),
+            (Some(truncate_length), Some(padding_token)) => encoded_content
+                .iter_mut()
+                .map(|row_opt| {
+                    if let Some(row) = row_opt {
+                        if row.len() <= truncate_length {
+                            let mut padding = vec![padding_token; truncate_length - row.len()];
+                            row.append(&mut padding);
+                            Some(row.to_vec())
+                        } else {
+                            Some(row[0..truncate_length].to_vec())
+                        }
+                    } else {
+                        Some(vec![padding_token; truncate_length])
+                    }
+                })
+                .collect(),
+        };
 
         for text in encoded_content.iter() {
             match text {
