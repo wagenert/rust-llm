@@ -8428,6 +8428,8 @@ version = "0.1.0"
 dependencies = [
  "polars",
  "tiktoken",
+ "tracing",
+ "tracing-subscriber",
 ]
 
 [[package]]

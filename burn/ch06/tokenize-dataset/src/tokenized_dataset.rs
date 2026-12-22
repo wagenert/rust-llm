@@ -1,9 +1,17 @@
 use polars::prelude::*;
+use std::ops::Deref;
 use tiktoken::CoreBpe;
 
 #[derive(Debug)]
 pub struct TokenizedDataset {
     df: DataFrame,
+}
+
+impl Deref for TokenizedDataset {
+    type Target = DataFrame;
+    fn deref(&self) -> &DataFrame {
+        &self.df
+    }
 }
 
 impl TokenizedDataset {
@@ -76,5 +84,72 @@ impl TokenizedDataset {
         let tokenized_df = df.lazy().with_columns([col(category_column).to_physical()]).collect()?;
 
         Ok(Self { df: tokenized_df })
+    }
+}
+
+#[cfg(test)]
+mod test {
+    use crate::TokenizedDataset;
+    use polars::prelude::*;
+    use std::collections::HashSet;
+
+    #[test]
+    fn test_tokenize_dataset_without_padding() {
+        let df = df!("category" => [1, 1, 0], "content" => ["text1", "text2", "text3 and some"]).unwrap();
+        let tokenizer = tiktoken::get_encoding("gpt2").unwrap();
+        let tokenized_dataset = TokenizedDataset::build(df, tokenizer, "category", "content", None, None).unwrap();
+        assert!(tokenized_dataset.df.height() > 0);
+
+        let lists = tokenized_dataset.column("token_ids").unwrap().list().unwrap();
+        let lengths: HashSet<usize> = (0..lists.len())
+            .filter_map(|idx| lists.get_as_series(idx).map(|list| list.len()))
+            .collect();
+        assert!(lengths.len() > 1);
+    }
+
+    #[test]
+    fn test_tokenize_dataset_with_padding() {
+        let df = df!("category" => [1, 1, 0], "content" => ["text1", "text2", "text3 and some"]).unwrap();
+        let tokenizer = tiktoken::get_encoding("gpt2").unwrap();
+        let tokenized_dataset = TokenizedDataset::build(df, tokenizer, "category", "content", Some(0), None).unwrap();
+        assert!(tokenized_dataset.df.height() > 0);
+
+        let lists = tokenized_dataset.column("token_ids").unwrap().list().unwrap();
+        let lengths: HashSet<usize> = (0..lists.len())
+            .filter_map(|idx| lists.get_as_series(idx).map(|list| list.len()))
+            .collect();
+        assert!(lengths.len() == 1);
+    }
+
+    #[test]
+    fn test_tokenize_dataset_with_truncation() {
+        let max_list_len = 3;
+        let df = df!("category" => [1, 1, 0], "content" => ["text1", "text2", "text3 and some"]).unwrap();
+        let tokenizer = tiktoken::get_encoding("gpt2").unwrap();
+        let tokenized_dataset =
+            TokenizedDataset::build(df, tokenizer, "category", "content", None, Some(max_list_len)).unwrap();
+        assert!(tokenized_dataset.df.height() > 0);
+
+        let lists = tokenized_dataset.column("token_ids").unwrap().list().unwrap();
+        let all_lengths_within_limit = (0..lists.len())
+            .filter_map(|idx| lists.get_as_series(idx).map(|list| list.len()))
+            .all(|list_len| list_len <= max_list_len);
+        assert!(all_lengths_within_limit);
+    }
+
+    #[test]
+    fn test_tokenize_dataset_with_padding_and_truncation() {
+        let max_list_len = 3;
+        let df = df!("category" => [1, 1, 0], "content" => ["text1", "text2", "text3 and some"]).unwrap();
+        let tokenizer = tiktoken::get_encoding("gpt2").unwrap();
+        let tokenized_dataset =
+            TokenizedDataset::build(df, tokenizer, "category", "content", Some(0), Some(max_list_len)).unwrap();
+        assert!(tokenized_dataset.df.height() > 0);
+
+        let lists = tokenized_dataset.column("token_ids").unwrap().list().unwrap();
+        let all_lengths_within_limit = (0..lists.len())
+            .filter_map(|idx| lists.get_as_series(idx).map(|list| list.len()))
+            .all(|list_len| list_len == max_list_len);
+        assert!(all_lengths_within_limit);
     }
 }
