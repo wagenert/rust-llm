@@ -1,6 +1,21 @@
+use burn::data::dataloader::Dataset;
 use polars::prelude::*;
 use std::ops::Deref;
+use thiserror::Error;
 use tiktoken::CoreBpe;
+
+struct TokenizedDatasetItem {
+    category: u32,
+    content: Vec<u32>,
+}
+
+#[derive(Debug, Error)]
+pub enum TokenizedDatasetError {
+    #[error("Polars error: {0}")]
+    PolarsError(#[from] PolarsError),
+    #[error("Data access error")]
+    DataAccessError,
+}
 
 #[derive(Debug)]
 pub struct TokenizedDataset {
@@ -103,17 +118,63 @@ impl TokenizedDataset {
         let mut df = df;
         df.with_column(tokens.finish().into_column())?;
 
-        let tokenized_df = df.lazy().with_columns([col(category_column).to_physical()]).collect()?;
+        let tokenized_df = df
+            .lazy()
+            .with_columns([col(category_column).to_physical().cast(DataType::UInt32)])
+            .collect()?;
 
         Ok(Self { df: tokenized_df })
+    }
+}
+
+impl Dataset<TokenizedDatasetItem, TokenizedDatasetError> for TokenizedDataset {
+    fn get(&self, index: usize) -> Result<TokenizedDatasetItem, TokenizedDatasetError> {
+        if index >= self.df.height() {
+            return Err(TokenizedDatasetError::DataAccessError);
+        }
+
+        let category = self
+            .df
+            .column("category")?
+            .u32()?
+            .get(index)
+            .ok_or(TokenizedDatasetError::DataAccessError)?;
+        let content = self
+            .df
+            .column("token_ids")?
+            .list()?
+            .get_as_series(index)
+            .ok_or(TokenizedDatasetError::DataAccessError)?
+            .u32()?
+            .iter()
+            .flatten()
+            .collect();
+
+        Ok(TokenizedDatasetItem { category, content })
+    }
+
+    fn len(&self) -> usize {
+        self.df.height()
     }
 }
 
 #[cfg(test)]
 mod test {
     use crate::TokenizedDataset;
+    use burn::data::dataloader::Dataset;
     use polars::prelude::*;
     use std::collections::HashSet;
+
+    #[test]
+    fn test_get_tokenized_item() {
+        let df = df!("category" => [1, 0], "content" => ["text1", "text2"]).unwrap();
+        let tokenizer = tiktoken::get_encoding("gpt2").unwrap();
+        let dataset = TokenizedDataset::build(df, tokenizer, "category", "content", None, None).unwrap();
+
+        let item = dataset.get(0).unwrap();
+        assert_eq!(item.category, 1);
+        assert!(!item.content.is_empty());
+    }
 
     #[test]
     fn test_tokenize_dataset_without_padding() {

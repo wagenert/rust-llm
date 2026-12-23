@@ -8,3 +8,5 @@ polars = { workspace = true }
 tiktoken = { workspace = true }
 tracing = { version = "0.1.45" }
 tracing-subscriber = { version = "0.3.24" }
+thiserror = { workspace = true }
+burn = { workspace = true }
