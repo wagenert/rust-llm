@@ -1,14 +1,8 @@
-pub fn add(left: u64, right: u64) -> u64 {
-    left + right
-}
+mod categorical_dataset;
+mod tokenized_dataset;
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn it_works() {
-        let result = add(2, 2);
-        assert_eq!(result, 4);
-    }
-}
+pub use categorical_dataset::CategoricalDataset;
+pub use tokenized_dataset::TokenizedDataset;
+pub use tokenized_dataset::TokenizedDatasetBatch;
+pub use tokenized_dataset::TokenizedDatasetBatcher;
+pub use tokenized_dataset::TokenizedDatasetItem;
