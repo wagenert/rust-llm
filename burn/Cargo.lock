@@ -6480,6 +6480,8 @@ name = "prepare-dataset"
 version = "0.1.0"
 dependencies = [
  "polars",
+ "tracing",
+ "tracing-subscriber",
 ]
 
 [[package]]
