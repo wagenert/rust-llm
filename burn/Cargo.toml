@@ -18,10 +18,12 @@ members = [
   "ch05/calculate-loss",
   "ch05/train-helpers",
   "ch05/optimize-llm",
+  "ch05/from-safe-tensors",
   "ch06/prepare-dataset",
   "gpt-helpers",
   "ch06/tokenize-dataset",
   "ch06/database_helpers",
+  "ch06/optimize-model",
 ]
 
 [profile.dev]

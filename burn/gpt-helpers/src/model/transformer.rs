@@ -1,10 +1,10 @@
-use burn::prelude::*;
 use burn::nn::LayerNormConfig;
-use burn::{module::Module, nn::LayerNorm,};
+use burn::prelude::*;
+use burn::{module::Module, nn::LayerNorm};
 
+use crate::Gpt2ModelConfig;
 use crate::model::attention::{CasualSelfAttention, CasualSelfAttentionConfig};
 use crate::model::mlp::{Mlp, MlpConfig};
-use crate::Gpt2ModelConfig;
 
 #[derive(Debug)]
 pub struct TransformerBlockConfig {
@@ -37,10 +37,10 @@ impl TransformerBlockConfig {
 
 #[derive(Module, Debug)]
 pub struct TransformerBlock {
-    ln_1: LayerNorm,
-    attn: CasualSelfAttention,
-    ln_2: LayerNorm,
-    mlp: Mlp,
+    pub ln_1: LayerNorm,
+    pub attn: CasualSelfAttention,
+    pub ln_2: LayerNorm,
+    pub mlp: Mlp,
 }
 
 impl TransformerBlock {

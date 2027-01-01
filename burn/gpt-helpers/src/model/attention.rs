@@ -1,5 +1,8 @@
-use burn::{nn::{Dropout, DropoutConfig, Linear, LinearConfig}, prelude::*, tensor::activation::softmax};
-
+use burn::{
+    nn::{Dropout, DropoutConfig, Linear, LinearConfig},
+    prelude::*,
+    tensor::activation::softmax,
+};
 
 use crate::model::transformer::TransformerBlockConfig;
 
@@ -40,8 +43,8 @@ impl CasualSelfAttentionConfig {
 }
 #[derive(Module, Debug)]
 pub struct CasualSelfAttention {
-    c_attn: Linear,
-    c_proj: Linear,
+    pub c_attn: Linear,
+    pub c_proj: Linear,
     attn_drop: Dropout,
     resid_drop: Dropout,
     n_head: usize,
@@ -80,7 +83,7 @@ impl CasualSelfAttention {
         let q = qkv.clone().slice([0..batch_size, 0..seq_length, 0..n_embd]);
         let k = qkv.clone().slice([0..batch_size, 0..seq_length, n_embd..(2 * n_embd)]);
         let v = qkv.slice([0..batch_size, 0..seq_length, (2 * n_embd)..(3 * n_embd)]);
-        
+
         // 2. Reshape to multi-head form
         // [B, T, n_embd] → [B, T, n_head, head_dim] → [B, n_head, T, head_dim]
         let q = q

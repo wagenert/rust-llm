@@ -4,8 +4,8 @@ use burn::nn::{Dropout, DropoutConfig, Embedding, EmbeddingConfig, LayerNorm, La
 use burn::prelude::*;
 use burn::train::{ClassificationOutput, InferenceStep, TrainOutput, TrainStep};
 
-use crate::model::transformer::{TransformerBlock, TransformerBlockConfig};
 use crate::dataset::NativeGptBatch;
+use crate::model::transformer::{TransformerBlock, TransformerBlockConfig};
 
 #[derive(Config, Debug)]
 pub struct Gpt2ModelConfig {
@@ -37,12 +37,12 @@ impl Gpt2ModelConfig {
 
 #[derive(Debug, Module)]
 pub struct Gpt2Model {
-    wte: Embedding,
-    wpe: Embedding,
+    pub wte: Embedding,
+    pub wpe: Embedding,
     dropout: Dropout,
-    transformers: Vec<TransformerBlock>,
-    ln_f: LayerNorm,
-    lm_head: Linear,
+    pub transformers: Vec<TransformerBlock>,
+    pub ln_f: LayerNorm,
+    pub lm_head: Linear,
 }
 
 impl Gpt2Model {
@@ -88,11 +88,7 @@ impl Gpt2Model {
         x
     }
 
-    pub fn forward_classification(
-        &self,
-        input: Tensor<2, Int>,
-        targets: Tensor<2, Int>,
-    ) -> ClassificationOutput {
+    pub fn forward_classification(&self, input: Tensor<2, Int>, targets: Tensor<2, Int>) -> ClassificationOutput {
         let flat_targets = targets.clone().flatten(0, 1);
         let output = self.forward(input);
         let output = output.flatten(0, 1);
